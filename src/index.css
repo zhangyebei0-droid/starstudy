@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * 主题 token 的默认值（Editorial）。
+ * 运行时由 ThemeProvider 根据主题 JSON 覆盖这些 CSS 变量，
+ * 因此切换主题无需重新编译，也不影响任何学习数据。
+ */
+:root {
+  --color-page: #f4f1eb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #ede9e0;
+  --color-ink: #1c1a17;
+  --color-ink-soft: #4a463f;
+  --color-ink-muted: #8d877c;
+  --color-accent: #9a3b2e;
+  --color-accent-soft: #f1e3de;
+  --color-line: #e5e0d6;
+
+  --font-display: 'Playfair Display', 'Songti SC', Georgia, serif;
+  --font-body: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  --radius-card: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(28, 24, 18, 0.04), 0 8px 24px rgba(28, 24, 18, 0.035);
+  --shadow-lift: 0 12px 40px rgba(28, 24, 18, 0.1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* 杂志式栏目标签 */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted;
+  }
+
+  /* 卡片基础容器 */
+  .panel {
+    @apply rounded-card border border-line bg-surface shadow-card;
+  }
+
+  /* 细分隔线 */
+  .hairline {
+    @apply border-t border-line;
+  }
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+  border: 3px solid var(--color-page);
+}
