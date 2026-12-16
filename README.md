@@ -48,7 +48,7 @@ React 18 + TypeScript + Vite 5 + Tailwind CSS 3 + lucide-react（图标）。
 前置条件：Node.js ≥ 18（推荐 20 LTS 或 22），npm ≥ 9。
 
 ```bash
-git clone <你的仓库地址> StarStudy
+git clone https://github.com/zhangyebei0-droid/starstudy.git StarStudy
 cd StarStudy
 npm install
 npm run dev
