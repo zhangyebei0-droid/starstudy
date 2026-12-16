@@ -21,8 +21,9 @@ secrets/
 auth.json
 
 # 本地数据：浏览器 IndexedDB 不落在项目目录，
-# 这里排除日后可能出现的本地导出 / 用户上传 / 本地数据库文件
-data/
+# 这里排除日后可能出现的本地导出 / 用户上传 / 本地数据库文件。
+# 注意：用 /data/ 只匹配项目根目录，避免误伤源码目录 src/data/。
+/data/
 local-data/
 uploads/
 *.sqlite
