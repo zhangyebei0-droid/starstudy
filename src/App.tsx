@@ -1,20 +1,22 @@
-import { Achievements } from './components/dashboard/Achievements'
-import { CourseProgress } from './components/dashboard/CourseProgress'
-import { DailyGoals } from './components/dashboard/DailyGoals'
-import { HeroSpotlight } from './components/dashboard/HeroSpotlight'
-import { PomodoroCard } from './components/dashboard/PomodoroCard'
-import { StreakCard } from './components/dashboard/StreakCard'
-import { WeeklyStats } from './components/dashboard/WeeklyStats'
-import { WordReview } from './components/dashboard/WordReview'
+import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { MobileNav } from './components/layout/MobileNav'
 import { Sidebar } from './components/layout/Sidebar'
 import { Topbar } from './components/layout/Topbar'
 import { ThemeSwitcher } from './components/ThemeSwitcher'
 import { useTheme } from './hooks/useTheme'
+import { routes } from './lib/routes'
 import { themeToCssVars } from './themes/themePresets'
+import CourseDetailPage from './pages/CourseDetailPage'
+import CourseNewPage from './pages/CourseNewPage'
+import CoursesPage from './pages/CoursesPage'
+import DashboardPage from './pages/DashboardPage'
+import SettingsPage from './pages/SettingsPage'
+import type { ThemeOutletContext } from './pages/themeContext'
 
-export default function App() {
+/** 全局布局：侧边栏 / 移动端导航 / 顶栏 / 主题切换，页面内容由 Outlet 注入 */
+function AppLayout() {
   const { theme, themeId, setThemeId, themeIds } = useTheme()
+  const themeContext: ThemeOutletContext = { theme, themeId, setThemeId, themeIds }
 
   return (
     <div style={themeToCssVars(theme)} className="min-h-screen bg-page text-ink">
@@ -28,24 +30,42 @@ export default function App() {
               <ThemeSwitcher value={themeId} onChange={setThemeId} ids={themeIds} />
             </Topbar>
 
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-12">
-              <HeroSpotlight themeName={theme.name} />
-              <DailyGoals />
-              <WordReview />
-              <StreakCard />
-              <CourseProgress />
-              <PomodoroCard />
-              <WeeklyStats />
-              <Achievements />
-            </div>
-
-            <footer className="mt-8 flex flex-col gap-2 border-t border-line pt-5 text-[10px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
-              <span>StarStudy · AI 个性化学习空间 · 视觉原型 v0.1</span>
-              <span>所有数据均为示例，不代表真实学习记录</span>
-            </footer>
+            <Outlet context={themeContext} />
           </div>
         </main>
       </div>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Navigate to={routes.dashboard} replace />} />
+        <Route path={routes.dashboard} element={<DashboardPage />} />
+        <Route path={routes.courses} element={<CoursesPage />} />
+        <Route path={routes.courseNew} element={<CourseNewPage />} />
+        <Route path={`${routes.course}/:courseId`} element={<CourseDetailPage />} />
+        <Route path={routes.settings} element={<SettingsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
+/** 未匹配路径的占位页 */
+function NotFoundPage() {
+  return (
+    <div className="panel flex flex-col items-center gap-4 px-6 py-16 text-center">
+      <p className="font-display text-[40px] font-semibold leading-none text-ink">404</p>
+      <p className="text-[13px] text-ink-soft">这个页面不存在</p>
+      <Link
+        to={routes.dashboard}
+        className="rounded-pill bg-accent px-5 py-2 text-[12px] font-semibold text-white"
+      >
+        返回首页
+      </Link>
     </div>
   )
 }
