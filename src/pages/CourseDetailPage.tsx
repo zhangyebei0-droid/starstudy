@@ -2,16 +2,19 @@ import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ProgressBar } from '../components/ui/ProgressBar'
+import { listChaptersByCourse } from '../data/localDb/chapters'
 import { deleteCourse, getCourse } from '../data/localDb/courses'
+import { seedSampleContentIfEmpty } from '../data/seedContent'
 import { subjectTypeLabels } from '../data/seed'
 import { routes } from '../lib/routes'
-import type { CourseRecord } from '../types/domain'
+import type { Chapter, CourseRecord } from '../types/domain'
 
-/** 课程详情占位页：只显示标题、学科类型、进度摘要 + 章节学习占位说明 */
+/** 课程详情页：标题、学科类型、进度摘要 + 章节列表 */
 export default function CourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>()
   const navigate = useNavigate()
   const [course, setCourse] = useState<CourseRecord | null>(null)
+  const [chapters, setChapters] = useState<Chapter[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -19,8 +22,14 @@ export default function CourseDetailPage() {
     let alive = true
     ;(async () => {
       try {
+        await seedSampleContentIfEmpty()
         const found = courseId ? await getCourse(courseId) : undefined
-        if (alive) setCourse(found ?? null)
+        if (!alive) return
+        setCourse(found ?? null)
+        if (found) {
+          const foundChapters = await listChaptersByCourse(found.courseId)
+          if (alive) setChapters(foundChapters)
+        }
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : '加载课程失败')
       } finally {
@@ -95,8 +104,26 @@ export default function CourseDetailPage() {
           </p>
         </div>
 
-        <div className="mt-8 rounded-card border border-line bg-surface-alt/50 px-5 py-6 text-center">
-          <p className="text-[13px] text-ink-soft">章节学习将在下一阶段开放</p>
+        <div className="mt-8">
+          <p className="eyebrow mb-3">Chapters / 章节</p>
+          {chapters.length === 0 ? (
+            <p className="text-[13px] text-ink-muted">这门课还没有章节</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {chapters.map((chapter) => (
+                <Link
+                  key={chapter.chapterId}
+                  to={routes.chapter(course.courseId, chapter.chapterId)}
+                  className="block rounded-card border border-line bg-surface px-4 py-3 transition-colors hover:border-accent"
+                >
+                  <p className="text-[14px] font-semibold text-ink">{chapter.title}</p>
+                  {chapter.summary && (
+                    <p className="mt-1 text-[12px] text-ink-soft">{chapter.summary}</p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
