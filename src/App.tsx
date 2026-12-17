@@ -46,7 +46,7 @@ export default function App() {
         <Route path={routes.dashboard} element={<DashboardPage />} />
         <Route path={routes.courses} element={<CoursesPage />} />
         <Route path={routes.courseNew} element={<CourseNewPage />} />
-        <Route path={`${routes.course}/:courseId`} element={<CourseDetailPage />} />
+        <Route path={routes.courseDetail} element={<CourseDetailPage />} />
         <Route path={routes.settings} element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
