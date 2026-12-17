@@ -22,9 +22,9 @@ export async function listExercisesByChapter(
   const exercises = await requestToPromise(
     index.getAll(IDBKeyRange.only(chapterId)) as IDBRequest<Exercise[]>,
   )
-  return exercises.filter(
-    (exercise) => exercise.courseId === courseId && exercise.chapterId === chapterId,
-  )
+  return exercises
+    .filter((exercise) => exercise.courseId === courseId && exercise.chapterId === chapterId)
+    .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || a.exerciseId.localeCompare(b.exerciseId))
 }
 
 /** 按复合主键 [courseId, exerciseId] 读取题目；不存在时返回 undefined */

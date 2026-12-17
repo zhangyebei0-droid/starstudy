@@ -118,7 +118,21 @@ export interface Exercise {
   kind: ExerciseKind
   prompt: ContentBlock[]
   answer: string
+  order?: number
   explanation?: ContentBlock[]
+}
+
+/** 每次答题一条记录 */
+export interface ExerciseAttempt {
+  attemptId: string
+  courseId: string
+  chapterId: string
+  exerciseId: string
+  pointId?: string
+  kind: 'choice' | 'fillBlank'
+  userAnswer: string
+  correct: boolean
+  answeredAt: string
 }
 
 /** 复习计划条目（简化版，不含复杂算法） */
@@ -131,16 +145,41 @@ export interface ReviewPlan {
   completed: boolean
 }
 
-/** 错题记录 */
+/** 错题记录：主键是 courseId + exerciseId */
 export interface MistakeRecord {
   courseId: string
-  mistakeId: string
+  chapterId: string
   exerciseId: string
   pointId?: string
   wrongAnswer: string
+  wrongCount: number
+  correctStreak: number
+  firstWrongAt: string
+  lastWrongAt: string
+  nextReviewAt?: string
   reviewedCount: number
   resolved: boolean
+  resolvedAt?: string
   createdAt: string
+}
+
+/** 每章进度一行，按章记录完成状态 */
+export interface ChapterProgress {
+  courseId: string
+  chapterId: string
+  completed: boolean
+  completedAt?: string
+  completedCount: number
+  lastStudiedAt?: string
+}
+
+/** 每个知识点一行，只记录是否已掌握 */
+export interface PointProgress {
+  courseId: string
+  pointId: string
+  mastered: boolean
+  masteredAt?: string
+  updatedAt: string
 }
 
 /**

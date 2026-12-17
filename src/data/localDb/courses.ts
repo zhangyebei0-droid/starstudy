@@ -8,7 +8,18 @@
  */
 import { themePresets } from '../../themes/themePresets'
 import type { CourseRecord, CourseProgressSummary, SubjectType } from '../../types/domain'
-import { COURSES_STORE, openDb, requestToPromise } from './db'
+import {
+  ATTEMPTS_STORE,
+  CHAPTER_PROGRESS_STORE,
+  CHAPTERS_STORE,
+  COURSES_STORE,
+  EXERCISES_STORE,
+  KNOWLEDGE_POINTS_STORE,
+  MISTAKES_STORE,
+  POINT_PROGRESS_STORE,
+  openDb,
+  requestToPromise,
+} from './db'
 
 /** createCourse 的输入：只有标题、学科类型、来源（固定 manual） */
 export interface CreateCourseInput {
@@ -88,7 +99,9 @@ export async function createCourse(input: CreateCourseInput): Promise<CourseReco
 /** 局部更新课程；updatedAt 自动刷新。课程不存在时抛错 */
 export async function updateCourse(
   courseId: string,
-  patch: Partial<Pick<CourseRecord, 'title' | 'subjectType' | 'status' | 'progress' | 'theme'>>,
+  patch: Partial<
+    Pick<CourseRecord, 'title' | 'subjectType' | 'status' | 'progress' | 'theme' | 'lastStudiedAt'>
+  >,
 ): Promise<CourseRecord> {
   // 第一步：独立只读事务取出现有记录
   const existing = await getCourse(courseId)
@@ -119,11 +132,92 @@ export async function restoreCourse(courseId: string): Promise<CourseRecord> {
   return updateCourse(courseId, { status: 'active' })
 }
 
-/** 删除课程（仅删 courses 这一条记录，其他 store 尚未建立） */
+/** 级联删除课程及其全部关联数据；每个 store 单独事务，避免 await 后复用事务 */
 export async function deleteCourse(courseId: string): Promise<void> {
+  // courses 的主键就是 courseId，不需要查索引
   const db = await openDb()
   const tx = db.transaction(COURSES_STORE, 'readwrite')
   await requestToPromise(tx.objectStore(COURSES_STORE).delete(courseId))
+
+  const chaptersReadDb = await openDb()
+  const chaptersReadTx = chaptersReadDb.transaction(CHAPTERS_STORE, 'readonly')
+  const chapterKeys = await requestToPromise(
+    chaptersReadTx.objectStore(CHAPTERS_STORE).index('courseId').getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const chaptersDb = await openDb()
+  const chaptersTx = chaptersDb.transaction(CHAPTERS_STORE, 'readwrite')
+  const chaptersStore = chaptersTx.objectStore(CHAPTERS_STORE)
+  await Promise.all(chapterKeys.map((key) => requestToPromise(chaptersStore.delete(key))))
+
+  const pointsReadDb = await openDb()
+  const pointsReadTx = pointsReadDb.transaction(KNOWLEDGE_POINTS_STORE, 'readonly')
+  const pointKeys = await requestToPromise(
+    pointsReadTx.objectStore(KNOWLEDGE_POINTS_STORE).index('courseId').getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const pointsDb = await openDb()
+  const pointsTx = pointsDb.transaction(KNOWLEDGE_POINTS_STORE, 'readwrite')
+  const pointsStore = pointsTx.objectStore(KNOWLEDGE_POINTS_STORE)
+  await Promise.all(pointKeys.map((key) => requestToPromise(pointsStore.delete(key))))
+
+  const exercisesReadDb = await openDb()
+  const exercisesReadTx = exercisesReadDb.transaction(EXERCISES_STORE, 'readonly')
+  const exerciseKeys = await requestToPromise(
+    exercisesReadTx.objectStore(EXERCISES_STORE).index('courseId').getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const exercisesDb = await openDb()
+  const exercisesTx = exercisesDb.transaction(EXERCISES_STORE, 'readwrite')
+  const exercisesStore = exercisesTx.objectStore(EXERCISES_STORE)
+  await Promise.all(exerciseKeys.map((key) => requestToPromise(exercisesStore.delete(key))))
+
+  const attemptsReadDb = await openDb()
+  const attemptsReadTx = attemptsReadDb.transaction(ATTEMPTS_STORE, 'readonly')
+  const attemptKeys = await requestToPromise(
+    attemptsReadTx.objectStore(ATTEMPTS_STORE).index('courseId').getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const attemptsDb = await openDb()
+  const attemptsTx = attemptsDb.transaction(ATTEMPTS_STORE, 'readwrite')
+  const attemptsStore = attemptsTx.objectStore(ATTEMPTS_STORE)
+  await Promise.all(attemptKeys.map((key) => requestToPromise(attemptsStore.delete(key))))
+
+  const mistakesReadDb = await openDb()
+  const mistakesReadTx = mistakesReadDb.transaction(MISTAKES_STORE, 'readonly')
+  const mistakeKeys = await requestToPromise(
+    mistakesReadTx.objectStore(MISTAKES_STORE).index('courseId').getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const mistakesDb = await openDb()
+  const mistakesTx = mistakesDb.transaction(MISTAKES_STORE, 'readwrite')
+  const mistakesStore = mistakesTx.objectStore(MISTAKES_STORE)
+  await Promise.all(mistakeKeys.map((key) => requestToPromise(mistakesStore.delete(key))))
+
+  const chapterProgressReadDb = await openDb()
+  const chapterProgressReadTx = chapterProgressReadDb.transaction(CHAPTER_PROGRESS_STORE, 'readonly')
+  const chapterProgressKeys = await requestToPromise(
+    chapterProgressReadTx
+      .objectStore(CHAPTER_PROGRESS_STORE)
+      .index('courseId')
+      .getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const chapterProgressDb = await openDb()
+  const chapterProgressTx = chapterProgressDb.transaction(CHAPTER_PROGRESS_STORE, 'readwrite')
+  const chapterProgressStore = chapterProgressTx.objectStore(CHAPTER_PROGRESS_STORE)
+  await Promise.all(
+    chapterProgressKeys.map((key) => requestToPromise(chapterProgressStore.delete(key))),
+  )
+
+  const pointProgressReadDb = await openDb()
+  const pointProgressReadTx = pointProgressReadDb.transaction(POINT_PROGRESS_STORE, 'readonly')
+  const pointProgressKeys = await requestToPromise(
+    pointProgressReadTx
+      .objectStore(POINT_PROGRESS_STORE)
+      .index('courseId')
+      .getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const pointProgressDb = await openDb()
+  const pointProgressTx = pointProgressDb.transaction(POINT_PROGRESS_STORE, 'readwrite')
+  const pointProgressStore = pointProgressTx.objectStore(POINT_PROGRESS_STORE)
+  await Promise.all(
+    pointProgressKeys.map((key) => requestToPromise(pointProgressStore.delete(key))),
+  )
 }
 
 /**

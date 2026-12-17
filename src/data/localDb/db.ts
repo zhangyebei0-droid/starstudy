@@ -1,17 +1,22 @@
 /**
  * IndexedDB 数据库初始化。
  *
- * 数据库名 starstudy，版本 1，只建 courses 一个 object store。
- * 后续阶段需要 chapters / knowledgePoints 等 store 时，升级版本号并在此迁移。
+ * 数据库名 starstudy，版本 3，建 courses、chapters、knowledgePoints、exercises、
+ * attempts、mistakes、chapterProgress、pointProgress 共 8 个 object store。
+ * 后续阶段需要 reviewPlans / studySessions 等 store 时，升级版本号并在此迁移。
  * 本文件只负责“打开数据库”，不提供业务 CRUD（在 courses.ts）。
  */
 
 export const DB_NAME = 'starstudy'
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 export const COURSES_STORE = 'courses'
 export const CHAPTERS_STORE = 'chapters'
 export const KNOWLEDGE_POINTS_STORE = 'knowledgePoints'
 export const EXERCISES_STORE = 'exercises'
+export const ATTEMPTS_STORE = 'attempts'
+export const MISTAKES_STORE = 'mistakes'
+export const CHAPTER_PROGRESS_STORE = 'chapterProgress'
+export const POINT_PROGRESS_STORE = 'pointProgress'
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -27,7 +32,8 @@ export function openDb(): Promise<IDBDatabase> {
 
     const request = indexedDB.open(DB_NAME, DB_VERSION)
 
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
+      const oldVersion = event.oldVersion
       const db = request.result
       if (!db.objectStoreNames.contains(COURSES_STORE)) {
         const store = db.createObjectStore(COURSES_STORE, { keyPath: 'courseId' })
@@ -47,6 +53,24 @@ export function openDb(): Promise<IDBDatabase> {
         const store = db.createObjectStore(EXERCISES_STORE, { keyPath: ['courseId', 'exerciseId'] })
         store.createIndex('courseId', 'courseId', { unique: false })
         store.createIndex('chapterId', 'chapterId', { unique: false })
+      }
+      if (oldVersion < 3) {
+        const attempts = db.createObjectStore(ATTEMPTS_STORE, { keyPath: 'attemptId' })
+        attempts.createIndex('courseId', 'courseId', { unique: false })
+        attempts.createIndex('chapterId', 'chapterId', { unique: false })
+        attempts.createIndex('exerciseId', 'exerciseId', { unique: false })
+        attempts.createIndex('answeredAt', 'answeredAt', { unique: false })
+        attempts.createIndex('correct', 'correct', { unique: false })
+        const mistakes = db.createObjectStore(MISTAKES_STORE, { keyPath: ['courseId', 'exerciseId'] })
+        mistakes.createIndex('courseId', 'courseId', { unique: false })
+        mistakes.createIndex('chapterId', 'chapterId', { unique: false })
+        mistakes.createIndex('resolved', 'resolved', { unique: false })
+        mistakes.createIndex('lastWrongAt', 'lastWrongAt', { unique: false })
+        mistakes.createIndex('nextReviewAt', 'nextReviewAt', { unique: false })
+        const chapterProgress = db.createObjectStore(CHAPTER_PROGRESS_STORE, { keyPath: ['courseId', 'chapterId'] })
+        chapterProgress.createIndex('courseId', 'courseId', { unique: false })
+        const pointProgress = db.createObjectStore(POINT_PROGRESS_STORE, { keyPath: ['courseId', 'pointId'] })
+        pointProgress.createIndex('courseId', 'courseId', { unique: false })
       }
     }
 
