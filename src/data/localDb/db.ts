@@ -7,8 +7,11 @@
  */
 
 export const DB_NAME = 'starstudy'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 export const COURSES_STORE = 'courses'
+export const CHAPTERS_STORE = 'chapters'
+export const KNOWLEDGE_POINTS_STORE = 'knowledgePoints'
+export const EXERCISES_STORE = 'exercises'
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -30,6 +33,20 @@ export function openDb(): Promise<IDBDatabase> {
         const store = db.createObjectStore(COURSES_STORE, { keyPath: 'courseId' })
         store.createIndex('status', 'status', { unique: false })
         store.createIndex('updatedAt', 'updatedAt', { unique: false })
+      }
+      if (!db.objectStoreNames.contains(CHAPTERS_STORE)) {
+        const store = db.createObjectStore(CHAPTERS_STORE, { keyPath: ['courseId', 'chapterId'] })
+        store.createIndex('courseId', 'courseId', { unique: false })
+      }
+      if (!db.objectStoreNames.contains(KNOWLEDGE_POINTS_STORE)) {
+        const store = db.createObjectStore(KNOWLEDGE_POINTS_STORE, { keyPath: ['courseId', 'pointId'] })
+        store.createIndex('courseId', 'courseId', { unique: false })
+        store.createIndex('chapterId', 'chapterId', { unique: false })
+      }
+      if (!db.objectStoreNames.contains(EXERCISES_STORE)) {
+        const store = db.createObjectStore(EXERCISES_STORE, { keyPath: ['courseId', 'exerciseId'] })
+        store.createIndex('courseId', 'courseId', { unique: false })
+        store.createIndex('chapterId', 'chapterId', { unique: false })
       }
     }
 
