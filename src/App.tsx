@@ -8,6 +8,7 @@ import { routes } from './lib/routes'
 import { themeToCssVars } from './themes/themePresets'
 import ChapterPage from './pages/ChapterPage'
 import CourseDetailPage from './pages/CourseDetailPage'
+import ReviewPage from './pages/ReviewPage'
 import CourseNewPage from './pages/CourseNewPage'
 import CoursesPage from './pages/CoursesPage'
 import DashboardPage from './pages/DashboardPage'
@@ -49,6 +50,7 @@ export default function App() {
         <Route path={routes.courseNew} element={<CourseNewPage />} />
         <Route path={routes.courseDetail} element={<CourseDetailPage />} />
         <Route path={routes.chapterDetail} element={<ChapterPage />} />
+        <Route path={routes.reviewDetail} element={<ReviewPage />} />
         <Route path={routes.settings} element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

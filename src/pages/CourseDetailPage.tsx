@@ -125,6 +125,15 @@ export default function CourseDetailPage() {
             </div>
           )}
         </div>
+
+        <div className="mt-5">
+          <Link
+            to={routes.review(course.courseId)}
+            className="inline-flex items-center gap-2 rounded-pill border border-line px-4 py-2 text-[12px] font-medium text-ink-soft hover:bg-surface-alt hover:text-accent"
+          >
+            查看错题本
+          </Link>
+        </div>
       </div>
     </div>
   )

@@ -27,6 +27,9 @@ export const routes = {
   /** 章节学习页的路由模式，仅用于 <Route path>，不要用于导航 */
   chapterDetail: `${COURSES_PATH}/:courseId/chapters/:chapterId`,
 
+  /** 错题本的路由模式，仅用于 <Route path>，不要用于导航 */
+  reviewDetail: `${COURSES_PATH}/:courseId/review`,
+
   /** 独立课程首页 */
   course: (courseId: string) => `${COURSES_PATH}/${courseId}`,
 
