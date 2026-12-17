@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { recordAttempt } from '../../data/localDb/attempts'
+import { updateMistakeForAnswer } from '../../data/localDb/mistakes'
 import type { Exercise } from '../../types/domain'
 import { Card } from '../ui/Card'
 import { ContentBlockRenderer } from './ContentBlockRenderer'
 
 interface QuizCardProps {
   exercise: Exercise
+  onAnswered?: () => void
 }
 
 const submitButtonClass =
@@ -17,10 +20,11 @@ function removeSpaces(value: string): string {
   return value.replace(/\s/g, '')
 }
 
-export function QuizCard({ exercise }: QuizCardProps) {
+export function QuizCard({ exercise, onAnswered }: QuizCardProps) {
   const [selected, setSelected] = useState('')
   const [answer, setAnswer] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [saveError, setSaveError] = useState(false)
 
   if (exercise.kind !== 'choice' && exercise.kind !== 'fillBlank') {
     return (
@@ -36,12 +40,65 @@ export function QuizCard({ exercise }: QuizCardProps) {
         removeSpaces(exercise.answer).charAt(0).toUpperCase()
       : removeSpaces(answer) === removeSpaces(exercise.answer)
 
+  async function handleSubmit() {
+    setSubmitted(true)
+    setSaveError(false)
+
+    const isCorrect =
+      exercise.kind === 'choice'
+        ? removeSpaces(selected).charAt(0).toUpperCase() ===
+          removeSpaces(exercise.answer).charAt(0).toUpperCase()
+        : removeSpaces(answer) === removeSpaces(exercise.answer)
+    const userAnswer = exercise.kind === 'choice' ? selected : answer
+
+    try {
+      await recordAttempt({
+        courseId: exercise.courseId,
+        chapterId: exercise.chapterId,
+        exerciseId: exercise.exerciseId,
+        pointId: exercise.pointId,
+        kind: exercise.kind as 'choice' | 'fillBlank',
+        userAnswer,
+        correct: isCorrect,
+      })
+      await updateMistakeForAnswer({
+        courseId: exercise.courseId,
+        chapterId: exercise.chapterId,
+        exerciseId: exercise.exerciseId,
+        pointId: exercise.pointId,
+        userAnswer,
+        correct: isCorrect,
+      })
+      onAnswered?.()
+    } catch (err) {
+      setSaveError(true)
+      console.error('保存答题记录失败', err)
+    }
+  }
+
+  function handleRetry() {
+    setSelected('')
+    setAnswer('')
+    setSubmitted(false)
+    setSaveError(false)
+  }
+
   const renderResult = () => (
     <div className="flex flex-col gap-3">
       <p className={`text-[13px] font-semibold ${correct ? 'text-accent' : 'text-ink'}`}>
         {correct ? '答对了' : `答错了，正确答案是 ${exercise.answer}`}
       </p>
       {exercise.explanation && <ContentBlockRenderer blocks={exercise.explanation} />}
+      {saveError && (
+        <p className="text-[12px] text-accent">记录保存失败，刷新后这条答题可能不在错题本里</p>
+      )}
+      <button
+        type="button"
+        onClick={handleRetry}
+        className="w-fit rounded-pill border border-line px-4 py-1.5 text-[12px] font-medium text-ink-soft hover:bg-surface-alt"
+      >
+        再做一次
+      </button>
     </div>
   )
 
@@ -72,7 +129,7 @@ export function QuizCard({ exercise }: QuizCardProps) {
             <button
               type="button"
               disabled={!selected}
-              onClick={() => setSubmitted(true)}
+              onClick={() => void handleSubmit()}
               className={`${submitButtonClass} w-fit`}
             >
               提交答案
@@ -102,7 +159,7 @@ export function QuizCard({ exercise }: QuizCardProps) {
             <button
               type="button"
               disabled={!answer.trim()}
-              onClick={() => setSubmitted(true)}
+              onClick={() => void handleSubmit()}
               className={submitButtonClass}
             >
               提交答案
