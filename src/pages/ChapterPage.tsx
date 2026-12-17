@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { KnowledgeCard } from '../components/learning/KnowledgeCard'
 import { QuizCard } from '../components/learning/QuizCard'
-import { getChapter } from '../data/localDb/chapters'
+import { getChapter, listChaptersByCourse } from '../data/localDb/chapters'
+import { getChapterProgress, markChapterComplete, touchChapterProgress } from '../data/localDb/chapterProgress'
 import { getCourse, updateCourse } from '../data/localDb/courses'
 import { listExercisesByChapter } from '../data/localDb/exercises'
 import { listPointsByChapter } from '../data/localDb/knowledgePoints'
@@ -41,6 +42,14 @@ export default function ChapterPage() {
         setChapter(found)
         setPoints(foundPoints)
         setExercises(foundExercises)
+        await touchChapterProgress(courseId, chapterId)
+        const course = await getCourse(courseId)
+        if (course) {
+          await updateCourse(courseId, {
+            lastStudiedAt: new Date().toISOString(),
+            progress: { ...course.progress, lastPosition: { chapterId } },
+          })
+        }
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : '加载章节失败')
       } finally {
@@ -54,23 +63,27 @@ export default function ChapterPage() {
   }, [courseId, chapterId])
 
   const handleComplete = async () => {
-    if (!courseId) return
+    if (!courseId || !chapterId) return
     try {
-      const course = await getCourse(courseId)
-      if (!course) return
-
-      const { completedChapters, totalChapters } = course.progress
-      if (totalChapters > 0 && completedChapters >= totalChapters) {
-        setRecorded(true)
-        return
+      const before = await getChapterProgress(courseId, chapterId)
+      const wasCompleted = before?.completed === true
+      const row = await markChapterComplete(courseId, chapterId)
+      // 只有第一次完成这章，才动课程进度
+      if (!wasCompleted) {
+        const course = await getCourse(courseId)
+        if (course) {
+          const chapters = await listChaptersByCourse(courseId)
+          const totalChapters = chapters.length
+          const nextCompleted = Math.min(course.progress.completedChapters + 1, totalChapters)
+          const percent = totalChapters === 0 ? 0 : Math.round((nextCompleted / totalChapters) * 100)
+          await updateCourse(courseId, {
+            progress: { ...course.progress, completedChapters: nextCompleted, totalChapters, percent },
+          })
+        }
       }
-
-      const nextCompleted = Math.min(completedChapters + 1, totalChapters)
-      const percent = totalChapters === 0 ? 0 : Math.round((nextCompleted / totalChapters) * 100)
-      await updateCourse(courseId, {
-        progress: { ...course.progress, completedChapters: nextCompleted, percent },
-      })
       setRecorded(true)
+      // row.completedCount 是这章被标记完成的总次数，页面上不显示，只显示“已记录”
+      void row
     } catch (err) {
       setError(err instanceof Error ? err.message : '记录学习进度失败')
     }
