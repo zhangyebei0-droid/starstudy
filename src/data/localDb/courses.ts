@@ -21,11 +21,11 @@ import {
   requestToPromise,
 } from './db'
 
-/** createCourse 的输入：只有标题、学科类型、来源（固定 manual） */
+/** createCourse 的输入：标题、学科类型、来源（manual / ai-generated / file） */
 export interface CreateCourseInput {
   title: string
   subjectType: SubjectType
-  source: { kind: 'manual' }
+  source: { kind: 'manual' | 'ai-generated' | 'file'; fileName?: string }
 }
 
 const VALID_SUBJECT_TYPES: SubjectType[] = ['language', 'exam', 'professional', 'science', 'custom']
@@ -65,8 +65,12 @@ export async function createCourse(input: CreateCourseInput): Promise<CourseReco
   if (!VALID_SUBJECT_TYPES.includes(input.subjectType)) {
     throw new Error('学科类型不合法')
   }
-  if (input.source?.kind !== 'manual') {
-    throw new Error('课程来源只能是 manual')
+  if (
+    input.source?.kind !== 'manual' &&
+    input.source?.kind !== 'ai-generated' &&
+    input.source?.kind !== 'file'
+  ) {
+    throw new Error('课程来源不合法')
   }
   if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
     throw new Error('当前环境不支持 crypto.randomUUID，无法生成课程 ID')
@@ -79,7 +83,7 @@ export async function createCourse(input: CreateCourseInput): Promise<CourseReco
     title,
     subjectType: input.subjectType,
     status: 'active',
-    source: { kind: 'manual' },
+    source: input.source,
     createdAt: timestamp,
     updatedAt: timestamp,
     theme: {
