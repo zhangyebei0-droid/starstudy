@@ -2,9 +2,13 @@ import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QuizCard } from '../components/learning/QuizCard'
+import { getCourse } from '../data/localDb/courses'
 import { getExercise } from '../data/localDb/exercises'
 import { listMistakesByCourse } from '../data/localDb/mistakes'
 import { routes } from '../lib/routes'
+import { buildCoursePreset } from '../services/theme/courseTheme'
+import { themePresets, themeToCssVars } from '../themes/themePresets'
+import type { ThemePreset } from '../types'
 import type { Exercise, MistakeRecord } from '../types/domain'
 
 /** 错题本：只显示 resolved 为 false 的题，答对 2 次后自动移出 */
@@ -15,6 +19,7 @@ export default function ReviewPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [openExerciseId, setOpenExerciseId] = useState<string | null>(null)
+  const [coursePreset, setCoursePreset] = useState<ThemePreset>(themePresets.editorial)
 
   const loadMistakes = useCallback(async () => {
     if (!courseId) return
@@ -36,6 +41,8 @@ export default function ReviewPage() {
       }
       setMistakes(open)
       setExercises(map)
+      const course = await getCourse(courseId)
+      if (course) setCoursePreset(buildCoursePreset(course))
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载错题本失败')
     } finally {
@@ -50,7 +57,7 @@ export default function ReviewPage() {
   const backTo = courseId ? routes.course(courseId) : routes.courses
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" style={themeToCssVars(coursePreset)}>
       <Link to={backTo} className="inline-flex items-center gap-2 text-[12px] text-ink-muted hover:text-accent">
         <ArrowLeft className="h-4 w-4" /> 返回课程详情
       </Link>

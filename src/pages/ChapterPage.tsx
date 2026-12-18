@@ -9,6 +9,9 @@ import { getCourse, updateCourse } from '../data/localDb/courses'
 import { listExercisesByChapter } from '../data/localDb/exercises'
 import { listPointsByChapter } from '../data/localDb/knowledgePoints'
 import { routes } from '../lib/routes'
+import { buildCoursePreset } from '../services/theme/courseTheme'
+import { themePresets, themeToCssVars } from '../themes/themePresets'
+import type { ThemePreset } from '../types'
 import type { Chapter, Exercise, KnowledgePoint } from '../types/domain'
 
 /** 章节学习页：知识点卡片 + 练习 + 完成标记 */
@@ -20,6 +23,7 @@ export default function ChapterPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [recorded, setRecorded] = useState(false)
+  const [coursePreset, setCoursePreset] = useState<ThemePreset>(themePresets.editorial)
 
   useEffect(() => {
     let alive = true
@@ -45,6 +49,7 @@ export default function ChapterPage() {
         await touchChapterProgress(courseId, chapterId)
         const course = await getCourse(courseId)
         if (course) {
+          if (alive) setCoursePreset(buildCoursePreset(course))
           await updateCourse(courseId, {
             lastStudiedAt: new Date().toISOString(),
             progress: { ...course.progress, lastPosition: { chapterId } },
@@ -106,7 +111,7 @@ export default function ChapterPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" style={themeToCssVars(coursePreset)}>
       <Link
         to={courseId ? routes.course(courseId) : routes.courses}
         className="inline-flex items-center gap-2 text-[12px] text-ink-muted hover:text-accent"
