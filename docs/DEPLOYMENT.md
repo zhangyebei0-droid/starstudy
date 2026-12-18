@@ -8,8 +8,8 @@ StarStudy 是**开源、可自行部署**的项目：从 GitHub 获取源码后�
 |---|---|---|
 | 本地开发（Windows / macOS） | ✅ 支持 | 浏览器本地存储（目前主题偏好用 `localStorage`） |
 | 静态构建产物本地预览 | ✅ 支持 | 同上 |
-| 静态网站托管 | 🟡 可行但需评估 | 同上；无跨设备同步、需路由回退配置 |
-| Docker / 自有服务器 | 🔲 后续目标 | **浏览器 IndexedDB 不会随容器保存**，见第 5 节 |
+| 静态网站托管 | ✅ 支持 | 同上；无跨设备同步、需路由回退配置 |
+| Docker / 自有服务器 | ✅ 支持 | **浏览器 IndexedDB 不会随容器保存**，见第 5 节 |
 
 > 当前版本没有服务端、没有账号系统、没有云数据库。基础学习功能不依赖任何 AI API。
 
@@ -42,7 +42,7 @@ npm run preview     # 本地预览构建产物
 
 可行，但需接受以下限制：
 
-1. **路由**：当前只有单页、无客户端路由。规划中的路径包括 `/dashboard`、`/courses/:courseId`、`/courses/:courseId/chapters/:chapterId` 等（见 `src/lib/routes.ts`）。接入 BrowserRouter 后，静态托管必须配置「所有路径回退到 index.html」，否则直接访问或刷新子路径会 404。可改用 HashRouter 规避，但 URL 不够简洁。
+1. **路由**：当前已接入 BrowserRouter，静态托管必须配置所有路径回退到 index.html，否则直接访问或刷新子路径会 404。回退配置见本仓库的 vercel.json、netlify.toml 和 nginx.conf，不要改成 HashRouter。
 2. **数据持久化**：学习记录保存在**用户自己的浏览器** IndexedDB 中，不会上传到服务器。因此换设备、换浏览器、清理浏览器数据都会导致记录不可见——这是 Local-first 的预期行为，不是故障。
 3. **AI 能力**：静态站点无法安全持有 API Key。任何 AI 功能都必须调用用户自部署的服务端代理，且由用户自己配置密钥。
 
@@ -81,9 +81,10 @@ npm run preview     # 本地预览构建产物
 ## 7. 当前状态清单
 
 - ✅ 本地 `npm install` / `npm run dev` / `npm run build`
-- ✅ 无账号、无云数据库、无服务端、无第三方 API 调用
-- ✅ `.gitignore` 排除依赖、构建产物、真实环境变量、本地数据
-- 🔲 路由接入与独立课程空间页面尚未实现（当前为单页原型）
-- 🔲 Docker 镜像与服务端代理尚未实现
-- 🔲 学习记录的 IndexedDB 持久化尚未实现（当前为示例数据）
+- ✅ BrowserRouter 已接入，路由见 `src/lib/routes.ts`
+- ✅ 学习记录保存在浏览器 IndexedDB（数据库版本 4，共 9 个 store）
+- ✅ Docker 镜像：多阶段构建，nginx 托管 dist，见 `Dockerfile` 与 `nginx.conf`
+- ✅ 静态托管：Vercel（`vercel.json`）与 Netlify（`netlify.toml`）均已配置 SPA 回退
+- ✅ 数据备份：设置页可导出 / 导入全部学习数据的 JSON 备份
 - 🔲 LICENSE 待项目成熟后确定，当前不指定许可证
+- 🔲 跨设备同步尚未实现（可选增强，不做基础功能的前提）
