@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { createCourse } from '../data/localDb/courses'
 import { routes } from '../lib/routes'
 import type { SubjectType } from '../types/domain'
@@ -81,6 +81,12 @@ export default function CourseNewPage() {
           </button>
         </div>
       </form>
+
+      <p className="mt-5 text-[12px] text-ink-soft">
+        <Link to={routes.importCourse()} className="text-accent hover:underline">
+          或者从 TXT / Markdown 文件导入
+        </Link>
+      </p>
     </div>
   )
 }

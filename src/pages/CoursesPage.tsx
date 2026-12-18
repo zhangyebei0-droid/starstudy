@@ -76,13 +76,21 @@ export default function CoursesPage() {
           <p className="eyebrow">Courses / 课程管理</p>
           <h2 className="mt-1.5 font-display text-[26px] font-semibold tracking-tight text-ink">我的课程</h2>
         </div>
-        <Link
-          to={routes.courseNew}
-          className="inline-flex items-center gap-2 rounded-pill bg-accent px-4 py-2 text-[12px] font-semibold text-white"
-        >
-          <Plus className="h-4 w-4" />
-          新建课程
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            to={routes.importCourse()}
+            className="text-[12px] text-accent hover:underline"
+          >
+            导入课程
+          </Link>
+          <Link
+            to={routes.courseNew}
+            className="inline-flex items-center gap-2 rounded-pill bg-accent px-4 py-2 text-[12px] font-semibold text-white"
+          >
+            <Plus className="h-4 w-4" />
+            新建课程
+          </Link>
+        </div>
       </div>
 
       <div className="flex gap-1 rounded-pill border border-line bg-surface p-1 sm:w-fit">
