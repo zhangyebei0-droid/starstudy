@@ -1,14 +1,14 @@
 /**
  * IndexedDB 数据库初始化。
  *
- * 数据库名 starstudy，版本 3，建 courses、chapters、knowledgePoints、exercises、
- * attempts、mistakes、chapterProgress、pointProgress 共 8 个 object store。
+ * 数据库名 starstudy，版本 4，建 courses、chapters、knowledgePoints、exercises、
+ * attempts、mistakes、chapterProgress、pointProgress、assets 共 9 个 object store。
  * 后续阶段需要 reviewPlans / studySessions 等 store 时，升级版本号并在此迁移。
  * 本文件只负责“打开数据库”，不提供业务 CRUD（在 courses.ts）。
  */
 
 export const DB_NAME = 'starstudy'
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 export const COURSES_STORE = 'courses'
 export const CHAPTERS_STORE = 'chapters'
 export const KNOWLEDGE_POINTS_STORE = 'knowledgePoints'
@@ -17,6 +17,7 @@ export const ATTEMPTS_STORE = 'attempts'
 export const MISTAKES_STORE = 'mistakes'
 export const CHAPTER_PROGRESS_STORE = 'chapterProgress'
 export const POINT_PROGRESS_STORE = 'pointProgress'
+export const ASSETS_STORE = 'assets'
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -71,6 +72,12 @@ export function openDb(): Promise<IDBDatabase> {
         chapterProgress.createIndex('courseId', 'courseId', { unique: false })
         const pointProgress = db.createObjectStore(POINT_PROGRESS_STORE, { keyPath: ['courseId', 'pointId'] })
         pointProgress.createIndex('courseId', 'courseId', { unique: false })
+      }
+      if (oldVersion < 4) {
+        const assets = db.createObjectStore(ASSETS_STORE, { keyPath: 'assetId' })
+        assets.createIndex('courseId', 'courseId', { unique: false })
+        assets.createIndex('kind', 'kind', { unique: false })
+        assets.createIndex('createdAt', 'createdAt', { unique: false })
       }
     }
 

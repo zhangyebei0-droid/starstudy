@@ -59,6 +59,18 @@ export interface CourseRecord {
   progress: CourseProgressSummary
 }
 
+/** 课程封面图片：dataUrl 为压缩后的 JPEG，只存本地 IndexedDB */
+export interface CourseAsset {
+  assetId: string
+  courseId: string
+  kind: 'cover'
+  dataUrl: string
+  mimeType: string
+  width: number
+  height: number
+  createdAt: string
+}
+
 /** 章节实体 */
 export interface Chapter {
   courseId: string
