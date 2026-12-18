@@ -9,6 +9,7 @@
 import { themePresets } from '../../themes/themePresets'
 import type { CourseRecord, CourseProgressSummary, SubjectType } from '../../types/domain'
 import {
+  ASSETS_STORE,
   ATTEMPTS_STORE,
   CHAPTER_PROGRESS_STORE,
   CHAPTERS_STORE,
@@ -222,6 +223,16 @@ export async function deleteCourse(courseId: string): Promise<void> {
   await Promise.all(
     pointProgressKeys.map((key) => requestToPromise(pointProgressStore.delete(key))),
   )
+
+  const assetsReadDb = await openDb()
+  const assetsReadTx = assetsReadDb.transaction(ASSETS_STORE, 'readonly')
+  const assetKeys = await requestToPromise(
+    assetsReadTx.objectStore(ASSETS_STORE).index('courseId').getAllKeys(IDBKeyRange.only(courseId)),
+  )
+  const assetsDb = await openDb()
+  const assetsTx = assetsDb.transaction(ASSETS_STORE, 'readwrite')
+  const assetsStore = assetsTx.objectStore(ASSETS_STORE)
+  await Promise.all(assetKeys.map((key) => requestToPromise(assetsStore.delete(key))))
 }
 
 /**
