@@ -7,6 +7,7 @@ import { useTheme } from './hooks/useTheme'
 import { routes } from './lib/routes'
 import { themeToCssVars } from './themes/themePresets'
 import ChapterPage from './pages/ChapterPage'
+import CourseImportPage from './pages/CourseImportPage'
 import CourseDetailPage from './pages/CourseDetailPage'
 import ReviewPage from './pages/ReviewPage'
 import CourseNewPage from './pages/CourseNewPage'
@@ -48,6 +49,7 @@ export default function App() {
         <Route path={routes.dashboard} element={<DashboardPage />} />
         <Route path={routes.courses} element={<CoursesPage />} />
         <Route path={routes.courseNew} element={<CourseNewPage />} />
+        <Route path={routes.courseImport} element={<CourseImportPage />} />
         <Route path={routes.courseDetail} element={<CourseDetailPage />} />
         <Route path={routes.chapterDetail} element={<ChapterPage />} />
         <Route path={routes.reviewDetail} element={<ReviewPage />} />

@@ -21,6 +21,9 @@ export const routes = {
   /** 新建课程 */
   courseNew: `${COURSES_PATH}/new`,
 
+  /** 从 TXT / Markdown 导入课程的路由模式（静态路径，仅用于 <Route path>） */
+  courseImport: `${COURSES_PATH}/import`,
+
   /** 课程详情的路由模式，仅用于 <Route path>，不要用于导航 */
   courseDetail: `${COURSES_PATH}/:courseId`,
 
@@ -29,6 +32,9 @@ export const routes = {
 
   /** 错题本的路由模式，仅用于 <Route path>，不要用于导航 */
   reviewDetail: `${COURSES_PATH}/:courseId/review`,
+
+  /** 从 TXT / Markdown 导入课程 */
+  importCourse: () => `${COURSES_PATH}/import`,
 
   /** 独立课程首页 */
   course: (courseId: string) => `${COURSES_PATH}/${courseId}`,
