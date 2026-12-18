@@ -1,9 +1,10 @@
 /**
- * 全局设置页：AI 配置 + 测试连接。
- * 密钥只存会话内存，其他字段存 localStorage；主题生成与数据管理留给后续阶段。
+ * 全局设置页：AI 配置 + 测试连接 + 数据备份。
+ * 密钥只存会话内存，其他字段存 localStorage；数据备份只操作本地 IndexedDB。
  */
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { setSessionKey } from '../services/ai/credentials'
+import { exportBackup, importBackup } from '../services/data/backup'
 import {
   buildAIService,
   loadAISettings,
@@ -26,6 +27,9 @@ export default function SettingsPage() {
   const [keyInput, setKeyInput] = useState('')
   const [testResult, setTestResult] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [backupMessage, setBackupMessage] = useState<string | null>(null)
+  const [backupError, setBackupError] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
 
   const update = <K extends keyof AISettingsForm>(key: K, value: AISettingsForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -55,6 +59,37 @@ export default function SettingsPage() {
   const handleClearKey = () => {
     setSessionKey(undefined)
     setKeyInput('')
+  }
+
+  const handleExport = async () => {
+    setBackupMessage(null)
+    setBackupError(null)
+    try {
+      await exportBackup()
+      setBackupMessage('备份已下载')
+    } catch (err) {
+      setBackupError(err instanceof Error ? err.message : '导出失败')
+    }
+  }
+
+  const handleImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!window.confirm('导入会清空当前浏览器里的全部学习数据，再用备份文件替换，确定吗？')) {
+      return
+    }
+    setBackupMessage(null)
+    setBackupError(null)
+    setImporting(true)
+    try {
+      const result = await importBackup(file)
+      setBackupMessage(`已恢复 ${result.courses} 门课程，请刷新页面查看`)
+    } catch (err) {
+      setBackupError(err instanceof Error ? err.message : '导入失败')
+    } finally {
+      setImporting(false)
+    }
   }
 
   return (
@@ -149,6 +184,32 @@ export default function SettingsPage() {
             清除会话密钥
           </button>
         </div>
+      </section>
+
+      <section className="panel mt-6 flex flex-col gap-5 p-6">
+        <div className="flex flex-col gap-1">
+          <p className="text-[13px] font-semibold text-ink">数据备份</p>
+          <p className="text-[11px] text-ink-soft">
+            学习数据只存在当前浏览器里。换浏览器或换网址后，用备份文件恢复。
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExport}
+            className="rounded-pill bg-accent px-5 py-2 text-[12px] font-semibold text-white"
+          >
+            导出备份
+          </button>
+          <label className="flex items-center gap-2">
+            <input type="file" accept=".json" onChange={handleImport} disabled={importing} className="text-[12px] text-ink-soft" />
+            <span className="text-[12px] text-ink-soft">导入备份</span>
+          </label>
+        </div>
+
+        {backupMessage && <p className="text-[12px] text-accent">{backupMessage}</p>}
+        {backupError && <p className="text-[12px] text-red-600">{backupError}</p>}
       </section>
     </div>
   )
