@@ -74,3 +74,13 @@ export async function syncMasteredPoints(courseId: string): Promise<number> {
 
   return count
 }
+
+/** 列出全部知识点掌握记录 */
+export async function listAllPointProgress(): Promise<PointProgress[]> {
+  const db = await openDb()
+  const tx = db.transaction(POINT_PROGRESS_STORE, 'readonly')
+  const rows = await requestToPromise(
+    tx.objectStore(POINT_PROGRESS_STORE).getAll() as IDBRequest<PointProgress[]>,
+  )
+  return rows.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+}

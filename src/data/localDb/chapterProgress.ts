@@ -83,3 +83,13 @@ export async function markChapterComplete(
   await requestToPromise(tx.objectStore(CHAPTER_PROGRESS_STORE).put(updated))
   return updated
 }
+
+/** 列出全部章节进度 */
+export async function listAllChapterProgress(): Promise<ChapterProgress[]> {
+  const db = await openDb()
+  const tx = db.transaction(CHAPTER_PROGRESS_STORE, 'readonly')
+  const rows = await requestToPromise(
+    tx.objectStore(CHAPTER_PROGRESS_STORE).getAll() as IDBRequest<ChapterProgress[]>,
+  )
+  return rows.sort((a, b) => (a.completedAt ?? '9999').localeCompare(b.completedAt ?? '9999'))
+}

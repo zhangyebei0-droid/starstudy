@@ -56,3 +56,13 @@ export async function listAttemptsByCourse(courseId: string): Promise<ExerciseAt
   )
   return attempts.sort((a, b) => a.answeredAt.localeCompare(b.answeredAt))
 }
+
+/** 列出全部答题记录，按时间从早到晚排序 */
+export async function listAllAttempts(): Promise<ExerciseAttempt[]> {
+  const db = await openDb()
+  const tx = db.transaction(ATTEMPTS_STORE, 'readonly')
+  const attempts = await requestToPromise(
+    tx.objectStore(ATTEMPTS_STORE).getAll() as IDBRequest<ExerciseAttempt[]>,
+  )
+  return attempts.sort((a, b) => a.answeredAt.localeCompare(b.answeredAt))
+}

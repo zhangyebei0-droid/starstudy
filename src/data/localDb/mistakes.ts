@@ -108,3 +108,13 @@ export async function updateMistakeForAnswer(input: {
   const tx = db.transaction(MISTAKES_STORE, 'readwrite')
   await requestToPromise(tx.objectStore(MISTAKES_STORE).put(record))
 }
+
+/** 列出全部错题，按创建时间从早到晚排序 */
+export async function listAllMistakes(): Promise<MistakeRecord[]> {
+  const db = await openDb()
+  const tx = db.transaction(MISTAKES_STORE, 'readonly')
+  const mistakes = await requestToPromise(
+    tx.objectStore(MISTAKES_STORE).getAll() as IDBRequest<MistakeRecord[]>,
+  )
+  return mistakes.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
