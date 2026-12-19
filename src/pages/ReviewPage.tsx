@@ -11,7 +11,7 @@ import { themePresets, themeToCssVars } from '../themes/themePresets'
 import type { ThemePreset } from '../types'
 import type { Exercise, MistakeRecord } from '../types/domain'
 
-/** 错题本：只显示 resolved 为 false 的题，答对 2 次后自动移出 */
+/** 错题本：只显示 resolved 为 false 的题，累计答对 3 次后自动移出 */
 export default function ReviewPage() {
   const { courseId } = useParams<{ courseId: string }>()
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([])
@@ -65,7 +65,7 @@ export default function ReviewPage() {
       <div>
         <p className="eyebrow">Course Space / Review</p>
         <h2 className="mt-1.5 font-display text-[26px] font-semibold tracking-tight text-ink">错题本</h2>
-        <p className="mt-1 text-[12px] text-ink-muted">答对 2 次后移出错题本</p>
+        <p className="mt-1 text-[12px] text-ink-muted">答对 3 次后移出错题本</p>
       </div>
 
       {error && <p className="text-[12px] text-accent">{error}</p>}
@@ -94,6 +94,10 @@ export default function ReviewPage() {
                 <p className="text-[11px] text-ink-muted">
                   错过 {mistake.wrongCount} 次 · 上次错在：
                   {new Date(mistake.lastWrongAt).toLocaleDateString()}
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  下次复习：{mistake.nextReviewAt ? new Date(mistake.nextReviewAt).toLocaleDateString() : '今天'} ·
+                  间隔 {mistake.intervalDays ?? 1} 天 · 连续答对 {mistake.correctStreak} / 3 次
                 </p>
                 <button
                   type="button"
