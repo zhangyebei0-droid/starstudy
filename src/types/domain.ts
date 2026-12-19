@@ -170,6 +170,12 @@ export interface MistakeRecord {
   lastWrongAt: string
   nextReviewAt?: string
   reviewedCount: number
+  /** SM-2 记忆难度系数：2.5 开始，答对加 0.1（最高 2.5），答错减 0.2（最低 1.3） */
+  easiness: number
+  /** SM-2 当前复习间隔（天）：第 1 次答对是 1，第 2 次是 6，之后按间隔 × 难度系数算 */
+  intervalDays: number
+  /** SM-2 累计答对次数：答对加 1，答错清零；到 3 次标记为已解决 */
+  repetitions: number
   resolved: boolean
   resolvedAt?: string
   createdAt: string

@@ -2,12 +2,33 @@ import { openDb, requestToPromise } from './db'
 import type { MistakeRecord } from '../../types/domain'
 import { MISTAKES_STORE } from './db'
 
+const MIN_EASINESS = 1.3
+const MAX_EASINESS = 2.5
+const RESOLVE_REPETITIONS = 3
+
+/** SM-2 下一次间隔：第 1 次答对 1 天，第 2 次答对 6 天，之后按上次间隔 × 难度系数算 */
+function nextIntervalDays(repetitions: number, prevIntervalDays: number, easiness: number): number {
+  if (repetitions === 1) return 1
+  if (repetitions === 2) return 6
+  return Math.max(1, Math.round(prevIntervalDays * easiness))
+}
+
+/** 现在加 N 天，返回 ISO 时间字符串 */
+function addDays(now: Date, days: number): string {
+  return new Date(now.getTime() + days * 24 * 3600 * 1000).toISOString()
+}
+
 function now(): string {
   return new Date().toISOString()
 }
 
-function nextReview(): string {
-  return new Date(Date.now() + 24 * 3600 * 1000).toISOString()
+/** 老行没有 SM-2 字段时按默认值读 */
+function sm2Of(row: MistakeRecord): { easiness: number; intervalDays: number; repetitions: number } {
+  return {
+    easiness: row.easiness ?? 2.5,
+    intervalDays: row.intervalDays ?? 0,
+    repetitions: row.repetitions ?? 0,
+  }
 }
 
 /** 按复合主键 [courseId, exerciseId] 读取错题；不存在时返回 undefined */
@@ -40,8 +61,11 @@ export async function listMistakesByCourse(courseId: string): Promise<MistakeRec
 }
 
 /**
- * 按一次答题结果更新错题行：
- * 答错则新建或加重一次；答对则累计正确次数，连续 2 次标记为已解决（不删行）。
+ * 按一次答题结果更新错题行（SM-2 间隔重复）：
+ * 答错则新建或加重一次，间隔回到 1 天，难度系数减 0.2（最低 1.3）；
+ * 答对则累计答对次数，间隔按 1 天 → 6 天 → 上次间隔 × 难度系数拉长，
+ * 难度系数加 0.1（最高 2.5），累计答对 3 次标记为已解决（不删行）。
+ * 每次更新 reviewedCount + 1。
  */
 export async function updateMistakeForAnswer(input: {
   courseId: string
@@ -58,15 +82,20 @@ export async function updateMistakeForAnswer(input: {
     const db = await openDb()
 
     if (existing) {
+      const sm2 = sm2Of(existing)
       const updated: MistakeRecord = {
         ...existing,
         wrongAnswer: input.userAnswer,
         wrongCount: existing.wrongCount + 1,
         correctStreak: 0,
         lastWrongAt: timestamp,
-        nextReviewAt: nextReview(),
+        nextReviewAt: addDays(new Date(timestamp), 1),
         resolved: false,
         resolvedAt: undefined,
+        reviewedCount: existing.reviewedCount + 1,
+        easiness: Math.max(MIN_EASINESS, sm2.easiness - 0.2),
+        intervalDays: 1,
+        repetitions: 0,
       }
       const tx = db.transaction(MISTAKES_STORE, 'readwrite')
       await requestToPromise(tx.objectStore(MISTAKES_STORE).put(updated))
@@ -83,10 +112,13 @@ export async function updateMistakeForAnswer(input: {
       correctStreak: 0,
       firstWrongAt: timestamp,
       lastWrongAt: timestamp,
-      nextReviewAt: nextReview(),
+      nextReviewAt: addDays(new Date(timestamp), 1),
       reviewedCount: 0,
       resolved: false,
       createdAt: timestamp,
+      easiness: 2.5,
+      intervalDays: 1,
+      repetitions: 0,
     }
     const tx = db.transaction(MISTAKES_STORE, 'readwrite')
     await requestToPromise(tx.objectStore(MISTAKES_STORE).add(created))
@@ -96,12 +128,21 @@ export async function updateMistakeForAnswer(input: {
   // 答对且没有错题行：什么都不做
   if (!existing) return
 
-  const correctStreak = existing.correctStreak + 1
+  const sm2 = sm2Of(existing)
+  const repetitions = sm2.repetitions + 1
+  const easiness = Math.min(MAX_EASINESS, sm2.easiness + 0.1)
+  const intervalDays = nextIntervalDays(repetitions, sm2.intervalDays, easiness)
+  const resolved = repetitions >= RESOLVE_REPETITIONS
   const record: MistakeRecord = {
     ...existing,
-    correctStreak,
-    resolved: correctStreak >= 2,
-    resolvedAt: correctStreak >= 2 ? timestamp : existing.resolvedAt,
+    correctStreak: existing.correctStreak + 1,
+    nextReviewAt: addDays(new Date(timestamp), intervalDays),
+    resolved,
+    resolvedAt: resolved ? timestamp : existing.resolvedAt,
+    reviewedCount: existing.reviewedCount + 1,
+    easiness,
+    intervalDays,
+    repetitions,
   }
 
   const db = await openDb()
