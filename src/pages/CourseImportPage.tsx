@@ -8,6 +8,7 @@ import { createCourse } from '../data/localDb/courses'
 import { hasSessionKey } from '../services/ai/credentials'
 import { loadAISettings } from '../services/ai/settings'
 import { parseTextFile, type ParsedMaterial } from '../services/import/parseTextFile'
+import { parseOfficeFile } from '../services/import/parseOfficeFile'
 import { createCourseFromDraft, generateCourseDraft } from '../services/import/courseDraft'
 import type { CourseSchema } from '../services/ai/schemas/types'
 import { routes } from '../lib/routes'
@@ -60,7 +61,11 @@ export default function CourseImportPage() {
     }
     setStatus('parsing')
     try {
-      const parsed = await parseTextFile(selected)
+      const lowerName = selected.name.toLowerCase()
+      const parsed =
+        lowerName.endsWith('.pdf') || lowerName.endsWith('.docx') || lowerName.endsWith('.pptx')
+          ? await parseOfficeFile(selected)
+          : await parseTextFile(selected)
       setMaterial(parsed)
       setSubjectType('professional')
       setStatus('ready')
@@ -141,7 +146,7 @@ export default function CourseImportPage() {
         从文件导入课程
       </h2>
       <p className="mt-2 text-[12px] text-ink-soft">
-        支持 .txt / .md，2MB 以内，正文只取前 12000 字
+        支持 .txt / .md / .pdf / .docx / .pptx；TXT / MD 2MB 以内，PDF / DOCX / PPTX 10MB 以内，正文只取前 12000 字
       </p>
 
       {error && <p className="mt-4 text-[12px] text-accent">{error}</p>}
@@ -151,7 +156,7 @@ export default function CourseImportPage() {
           <span className="text-[12px] font-semibold text-ink-soft">选择文件</span>
           <input
             type="file"
-            accept=".txt,.md"
+            accept=".txt,.md,.pdf,.docx,.pptx"
             onChange={handleFileChange}
             disabled={status === 'generating' || status === 'creating'}
             className={`${inputClass} w-fit`}

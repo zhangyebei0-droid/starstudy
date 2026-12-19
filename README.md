@@ -134,7 +134,7 @@ StarStudy 不绑定某一家大模型。OpenAI GPT、DeepSeek、Claude 兼容端
 
 ## 已实现 / 未实现
 
-**已实现**：首页、4 套主题、路由、IndexedDB（版本 4，9 个 store）、课程 CRUD、课程空间页面、知识点卡片与练习、答题记录与错题本、按章完成与已掌握、TXT / Markdown 导入与 AI 生成课程、照片主题、Docker 与静态托管配置、数据导出 / 导入。
+**已实现**：首页、4 套主题、路由、IndexedDB（版本 4，9 个 store）、课程 CRUD、课程空间页面、知识点卡片与练习、答题记录与错题本、按章完成与已掌握、TXT / Markdown / PDF / DOCX / PPTX 导入与 AI 生成课程、照片主题、Docker 与静态托管配置、数据导出 / 导入。
 
 **未实现**（后续任务）：跨设备同步、注册登录、云端数据库、PDF / DOCX / PPTX 解析、复习算法（艾宾浩斯 / SM-2）、学习会话统计。
 
