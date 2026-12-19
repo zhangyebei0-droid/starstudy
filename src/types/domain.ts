@@ -1,5 +1,5 @@
 /**
- * StarStudy 领域数据模型（规划定义，尚未接入 IndexedDB）
+ * StarStudy 领域数据模型（已接入 IndexedDB，版本 4，共 9 个 store）
  *
  * 设计原则：
  * 1. courseId 是所有课程数据的唯一主键 / 外键，课程之间完全隔离。
