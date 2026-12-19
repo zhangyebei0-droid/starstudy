@@ -1,6 +1,8 @@
 import { Pause, Play, RotateCcw, Timer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { demoPomodoro } from '../../data/dashboard'
+import { recordStudySession } from '../../data/localDb/studySessions'
+import { loadDashboardStats } from '../../services/stats/dashboardStats'
 import { Card } from '../ui/Card'
 
 const totalSeconds = demoPomodoro.focusMinutes * 60
@@ -10,6 +12,21 @@ const circumference = 2 * Math.PI * radius
 export function PomodoroCard() {
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds)
   const [running, setRunning] = useState(false)
+  const focusStartedAtRef = useRef<string | null>(null)
+  const [focusSessionsToday, setFocusSessionsToday] = useState(0)
+  const [focusMinutesToday, setFocusMinutesToday] = useState(0)
+
+  async function refreshTodayFocus() {
+    try {
+      const stats = await loadDashboardStats()
+      setFocusSessionsToday(stats.focusSessionsToday)
+      setFocusMinutesToday(stats.todayFocusMinutes)
+    } catch (error) {
+      console.error('加载今日专注数据失败', error)
+    }
+  }
+
+  useEffect(() => { void refreshTodayFocus() }, [])
 
   useEffect(() => {
     if (!running) return
@@ -20,7 +37,17 @@ export function PomodoroCard() {
   }, [running])
 
   useEffect(() => {
-    if (secondsLeft === 0 && running) setRunning(false)
+    if (secondsLeft === 0 && running) {
+      setRunning(false)
+      const endedAt = new Date().toISOString()
+      const startedAt =
+        focusStartedAtRef.current ??
+        new Date(new Date(endedAt).getTime() - demoPomodoro.focusMinutes * 60 * 1000).toISOString()
+      focusStartedAtRef.current = null
+      void recordStudySession({ startedAt, endedAt, minutes: demoPomodoro.focusMinutes })
+        .then(() => refreshTodayFocus())
+        .catch((error) => console.error('记录专注会话失败', error))
+    }
   }, [secondsLeft, running])
 
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0')
@@ -60,7 +87,17 @@ export function PomodoroCard() {
       <div className="mt-4 flex items-center justify-center gap-2">
         <button
           type="button"
-          onClick={() => setRunning((previous) => !previous)}
+          onClick={() => {
+            if (!running) {
+              if (secondsLeft === 0) setSecondsLeft(totalSeconds)
+              if (secondsLeft === totalSeconds || secondsLeft === 0) {
+                focusStartedAtRef.current = new Date().toISOString()
+              }
+              setRunning(true)
+            } else {
+              setRunning(false)
+            }
+          }}
           className="inline-flex items-center gap-2 rounded-pill bg-accent px-5 py-2.5 text-[12px] font-semibold text-white shadow-card transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
           {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -73,6 +110,7 @@ export function PomodoroCard() {
           onClick={() => {
             setRunning(false)
             setSecondsLeft(totalSeconds)
+            focusStartedAtRef.current = null
           }}
           className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-muted transition-colors hover:text-ink"
         >
@@ -88,6 +126,10 @@ export function PomodoroCard() {
           休息 {demoPomodoro.breakMinutes} 分钟
         </span>
       </div>
+
+      <p className="mt-3 text-center text-[11px] text-ink-muted">
+        今日已完成 {focusSessionsToday} 次专注 · 累计 {focusMinutesToday} 分钟
+      </p>
     </Card>
   )
 }
