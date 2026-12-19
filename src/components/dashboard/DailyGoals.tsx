@@ -1,12 +1,26 @@
 import { Check } from 'lucide-react'
-import { demoGoals } from '../../data/dashboard'
+import { useEffect, useState } from 'react'
 import { cn } from '../../lib/cn'
+import { loadDashboardStats } from '../../services/stats/dashboardStats'
+import type { DailyGoal } from '../../types'
 import { Card } from '../ui/Card'
 import { ProgressBar } from '../ui/ProgressBar'
 
 export function DailyGoals() {
+  const [goals, setGoals] = useState<DailyGoal[]>([
+    { id: 'g1', title: '今日答题', detail: '答题记录 · 今日', done: 0, target: 10, unit: '道' },
+    { id: 'g2', title: '今日完成章节', detail: '章节进度 · 今日', done: 0, target: 1, unit: '章' },
+    { id: 'g3', title: '今日掌握知识点', detail: '知识点 · 今日', done: 0, target: 3, unit: '个' },
+  ])
+
+  useEffect(() => {
+    loadDashboardStats()
+      .then((stats) => setGoals(stats.goals))
+      .catch((error) => console.error('加载今日目标失败', error))
+  }, [])
+
   const completion = Math.round(
-    demoGoals.reduce((sum, goal) => sum + Math.min(goal.done / goal.target, 1), 0) / demoGoals.length * 100,
+    goals.reduce((sum, goal) => sum + Math.min(goal.done / goal.target, 1), 0) / goals.length * 100,
   )
 
   return (
@@ -21,7 +35,7 @@ export function DailyGoals() {
       className="xl:col-span-5"
     >
       <div className="flex flex-col gap-5">
-        {demoGoals.map((goal, index) => {
+        {goals.map((goal, index) => {
           const percent = Math.min(100, Math.round(goal.done / goal.target * 100))
           const done = goal.done >= goal.target
           return (

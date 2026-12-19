@@ -1,7 +1,10 @@
 import { ArrowUpRight, ImagePlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { images } from '../../assets/images'
-import { demoStreak, demoUser, demoWeekly } from '../../data/dashboard'
 import { cn } from '../../lib/cn'
+import { routes } from '../../lib/routes'
+import { loadDashboardStats } from '../../services/stats/dashboardStats'
 
 interface HeroSpotlightProps {
   themeName: string
@@ -26,7 +29,17 @@ function Stat({ value, unit, label, compact }: { value: string; unit?: string; l
 }
 
 export function HeroSpotlight({ themeName }: HeroSpotlightProps) {
-  const weeklyTotal = demoWeekly.reduce((sum, day) => sum + day.minutes, 0)
+  const [streakDays, setStreakDays] = useState(0)
+  const [weeklyAttempts, setWeeklyAttempts] = useState(0)
+
+  useEffect(() => {
+    loadDashboardStats()
+      .then((stats) => {
+        setStreakDays(stats.streakDays)
+        setWeeklyAttempts(stats.weeklyAttempts)
+      })
+      .catch((error) => console.error('加载学习概览失败', error))
+  }, [])
 
   return (
     <section className="panel overflow-hidden xl:col-span-12" aria-label="专属学习空间主视觉">
@@ -34,7 +47,7 @@ export function HeroSpotlight({ themeName }: HeroSpotlightProps) {
         <div className="relative h-[290px] overflow-hidden sm:h-[350px] lg:col-span-5 lg:h-[398px]">
           <img
             src={images.heroPortrait}
-            alt="示例形象：暖色拱门前的抽象人像剪影，仅用于视觉原型展示"
+            alt="学习空间主视觉"
             className="h-full w-full object-cover object-[center_30%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
@@ -43,7 +56,6 @@ export function HeroSpotlight({ themeName }: HeroSpotlightProps) {
           </span>
           <div className="absolute bottom-5 left-5 right-5 text-white">
             <p className="font-display text-[24px] font-semibold leading-tight">Ava</p>
-            <p className="mt-1 text-[10px] leading-snug text-white/80">{demoUser.personaNote}</p>
           </div>
         </div>
 
@@ -64,24 +76,19 @@ export function HeroSpotlight({ themeName }: HeroSpotlightProps) {
           </p>
 
           <div className="mt-7 grid grid-cols-3 gap-3 border-t border-line pt-5 sm:gap-5">
-            <Stat value={String(demoStreak.days)} unit="天" label="连续学习" />
-            <Stat value={String(weeklyTotal)} unit="分钟" label="本周累计" />
+            <Stat value={String(streakDays)} unit="天" label="连续学习" />
+            <Stat value={String(weeklyAttempts)} unit="道" label="本周答题" />
             <Stat value={themeName} label="当前主题" compact />
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button
-              type="button"
-              disabled
-              title="图片上传将在后续任务中开放"
-              className="inline-flex cursor-not-allowed items-center gap-2 rounded-pill border border-dashed border-line bg-surface-alt px-4 py-2 text-[11px] font-medium text-ink-muted"
+            <Link
+              to={routes.courses}
+              className="inline-flex items-center gap-2 rounded-pill border border-dashed border-line bg-surface-alt px-4 py-2 text-[11px] font-medium text-ink-muted"
             >
               <ImagePlus className="h-[15px] w-[15px]" strokeWidth={1.7} />
-              更换形象 · 即将开放
-            </button>
-            <span className="text-[10px] text-ink-muted sm:text-[11px]">
-              示例图片资源已集中管理，便于日后替换
-            </span>
+              去我的课程换主题
+            </Link>
           </div>
         </div>
       </div>

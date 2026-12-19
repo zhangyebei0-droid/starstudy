@@ -1,24 +1,33 @@
 import { Flame } from 'lucide-react'
-import { demoStreak, demoWeekly } from '../../data/dashboard'
+import { useEffect, useState } from 'react'
 import { cn } from '../../lib/cn'
+import { loadDashboardStats, type DashboardStats } from '../../services/stats/dashboardStats'
 import { Card } from '../ui/Card'
 
-/** 近 4 周学习打卡（示例数据：1 = 有学习记录） */
-const demoCheckins = [
-  [1, 1, 1, 1, 1, 0, 0],
-  [1, 1, 1, 1, 1, 1, 0],
-  [1, 1, 0, 1, 1, 1, 1],
-  [1, 1, 1, 1, 1, 0, 0],
-]
-
 export function StreakCard() {
+  const [streakDays, setStreakDays] = useState(0)
+  const [bestStreak, setBestStreak] = useState(0)
+  const [weekly, setWeekly] = useState<DashboardStats['weekly']>([])
+  const [checkins, setCheckins] = useState<DashboardStats['checkins']>([])
+
+  useEffect(() => {
+    loadDashboardStats()
+      .then((stats) => {
+        setStreakDays(stats.streakDays)
+        setBestStreak(stats.bestStreak)
+        setWeekly(stats.weekly)
+        setCheckins(stats.checkins)
+      })
+      .catch((error) => console.error('加载学习连续天数失败', error))
+  }, [])
+
   return (
     <Card eyebrow="Streak / 坚持" className="xl:col-span-3">
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-end gap-1.5">
             <p className="font-display text-[52px] font-semibold leading-[0.9] tabular-nums text-ink">
-              {demoStreak.days}
+              {streakDays}
             </p>
             <span className="mb-1 text-[13px] font-medium text-ink-muted">天</span>
           </div>
@@ -31,12 +40,12 @@ export function StreakCard() {
 
       <div className="mt-auto">
         <div className="flex justify-between gap-1.5">
-          {demoWeekly.map((day) => (
+          {weekly.map((day) => (
             <div key={day.label} className="flex flex-1 flex-col items-center gap-2">
               <span
                 className={cn(
                   'h-2 w-2 rounded-full',
-                  day.minutes > 0 ? 'bg-accent' : 'bg-surface-alt ring-1 ring-line',
+                  day.count > 0 ? 'bg-accent' : 'bg-surface-alt ring-1 ring-line',
                 )}
               />
               <span className="text-[10px] text-ink-muted">{day.label}</span>
@@ -46,7 +55,7 @@ export function StreakCard() {
         <div className="mt-5">
           <p className="mb-2 text-[10px] text-ink-muted">近 4 周 · 每日记录</p>
           <div className="flex flex-col gap-1.5">
-            {demoCheckins.map((week, weekIndex) => (
+            {checkins.map((week, weekIndex) => (
               <div key={weekIndex} className="flex gap-1.5">
                 {week.map((checked, dayIndex) => (
                   <span
@@ -55,7 +64,7 @@ export function StreakCard() {
                       'h-2 flex-1 rounded-[3px]',
                       checked ? 'bg-accent' : 'bg-surface-alt',
                     )}
-                    title={checked ? '示例：当日有学习' : '示例：当日未学习'}
+                    title={checked ? '当日有学习' : '当日未学习'}
                   />
                 ))}
               </div>
@@ -63,7 +72,7 @@ export function StreakCard() {
           </div>
         </div>
         <p className="mt-4 border-t border-line pt-3 text-[11px] text-ink-muted">
-          最佳记录 <span className="font-semibold text-ink-soft">{demoStreak.best} 天</span>
+          最佳记录 <span className="font-semibold text-ink-soft">{bestStreak} 天</span>
         </p>
       </div>
     </Card>

@@ -1,7 +1,8 @@
 import { Flame, Lock, Sparkles, Target, Trophy } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { demoAchievements } from '../../data/dashboard'
+import { useEffect, useState } from 'react'
 import { cn } from '../../lib/cn'
+import { loadDashboardStats, type DashboardStats } from '../../services/stats/dashboardStats'
 import { Card } from '../ui/Card'
 
 const glyphMap: Record<string, LucideIcon> = {
@@ -12,19 +13,27 @@ const glyphMap: Record<string, LucideIcon> = {
 }
 
 export function Achievements() {
+  const [achievements, setAchievements] = useState<DashboardStats['achievements']>([])
+
+  useEffect(() => {
+    loadDashboardStats()
+      .then((stats) => setAchievements(stats.achievements))
+      .catch((error) => console.error('加载成就失败', error))
+  }, [])
+
   return (
     <Card
       eyebrow="Achievements / 成就"
       title="每一个坚持，都值得被记住"
       action={
         <span className="shrink-0 text-[11px] text-ink-muted">
-          {demoAchievements.filter((achievement) => achievement.unlocked).length} / {demoAchievements.length} 已解锁
+          {achievements.filter((achievement) => achievement.unlocked).length} / {achievements.length} 已解锁
         </span>
       }
       className="xl:col-span-12"
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        {demoAchievements.map((achievement) => {
+        {achievements.map((achievement) => {
           const Icon = glyphMap[achievement.glyph] ?? Sparkles
           return (
             <div

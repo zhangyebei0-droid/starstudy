@@ -88,10 +88,6 @@ export function PomodoroCard() {
           休息 {demoPomodoro.breakMinutes} 分钟
         </span>
       </div>
-
-      <p className="mt-auto border-t border-line pt-4 text-center text-[11px] text-ink-muted">
-        今日已完成 <span className="font-semibold text-ink-soft">{demoPomodoro.completedToday} 次</span> 专注
-      </p>
     </Card>
   )
 }
