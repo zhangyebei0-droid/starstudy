@@ -1,5 +1,5 @@
 /**
- * StarStudy 领域数据模型（已接入 IndexedDB，版本 4，共 9 个 store）
+ * StarStudy 领域数据模型（已接入 IndexedDB，版本 5，共 10 个 store）
  *
  * 设计原则：
  * 1. courseId 是所有课程数据的唯一主键 / 外键，课程之间完全隔离。
@@ -241,10 +241,12 @@ export interface GlobalSettings {
 }
 
 /** 学习会话记录：用于个人主页统计，按 courseId 归属 */
+/** 学习会话记录：一次完成的番茄专注；首页番茄钟不归属课程，courseId 为空 */
 export interface StudySession {
-  courseId: string
   sessionId: string
   startedAt: string
+  endedAt: string
   minutes: number
+  courseId?: string
   chapterId?: string
 }
