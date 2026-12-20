@@ -5,11 +5,11 @@
 import { openDb, requestToPromise } from '../../data/localDb/db'
 
 export const BACKUP_FORMAT = 'starstudy-backup'
-export const BACKUP_VERSION = 5
+export const BACKUP_VERSION = 6
 
-/** 与 db.ts 中的 10 个 object store 常量一一对应 */
+/** 与 db.ts 中的 11 个 object store 常量一一对应 */
 const STORE_NAMES = ['courses', 'chapters', 'knowledgePoints', 'exercises',
-  'attempts', 'mistakes', 'chapterProgress', 'pointProgress', 'assets', 'studySessions'] as const
+  'attempts', 'mistakes', 'chapterProgress', 'pointProgress', 'assets', 'studySessions', 'words'] as const
 
 type BackupPayload = {
   format: string
