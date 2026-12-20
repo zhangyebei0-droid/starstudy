@@ -8,6 +8,12 @@ import { listAllChapterProgress, markChapterComplete, touchChapterProgress } fro
 import { getCourse, updateCourse } from '../data/localDb/courses'
 import { listExercisesByChapter } from '../data/localDb/exercises'
 import { listPointsByChapter } from '../data/localDb/knowledgePoints'
+import { addWord, listAllWords } from '../data/localDb/words'
+import { hasSessionKey } from '../services/ai/credentials'
+import { loadAISettings } from '../services/ai/settings'
+import { extractWords } from '../services/ai/wordExtraction'
+import type { WordLookupSchema } from '../services/ai/schemas/types'
+import { AIError } from '../services/ai/AIProvider'
 import { routes } from '../lib/routes'
 import { buildCoursePreset } from '../services/theme/courseTheme'
 import { themePresets, themeToCssVars } from '../themes/themePresets'
@@ -24,6 +30,10 @@ export default function ChapterPage() {
   const [error, setError] = useState<string | null>(null)
   const [recorded, setRecorded] = useState(false)
   const [completing, setCompleting] = useState(false)
+  const [candidates, setCandidates] = useState<WordLookupSchema[]>([])
+  const [selectedWords, setSelectedWords] = useState<string[]>([])
+  const [extracting, setExtracting] = useState(false)
+  const [extractMessage, setExtractMessage] = useState<string | null>(null)
   const [coursePreset, setCoursePreset] = useState<ThemePreset>(themePresets.editorial)
 
   useEffect(() => {
@@ -68,6 +78,43 @@ export default function ChapterPage() {
     }
   }, [courseId, chapterId])
 
+  /** 把一个知识点的 blocks 转成纯文字，只取文字字段，不拼 HTML */
+  function blocksToText(blocks: KnowledgePoint['blocks']): string {
+    return blocks
+      .map((block) => {
+        if (block.type === 'paragraph' || block.type === 'heading' || block.type === 'callout') {
+          return block.text
+        }
+        if (block.type === 'list') return block.items.join('\n')
+        if (block.type === 'formula') return block.latex
+        if (block.type === 'image') return block.caption ?? ''
+        if (block.type === 'table') {
+          return [...block.headers, ...block.rows.flat()].join(' ')
+        }
+        return ''
+      })
+      .filter(Boolean)
+      .join('\n')
+  }
+
+  /** 把底层错误转成给用户看的中文提示，只取 message，不显示堆栈。
+   * 注意：密钥不对时 Provider 抛的 AIError 的 code 是 'auth'，
+   * 但 message 是“认证失败：请检查密钥配置”，里面没有 401 / auth / unauthorized 这几个字，
+   * 所以只按 message 判断会永远匹配不上。先按 code 判断（精确）；message 正则留着当兜底。 */
+  function describeExtractionError(error: unknown): string {
+    if (error instanceof AIError && error.code === 'auth') {
+      return '密钥不对或没填，请去设置页检查密钥'
+    }
+    const message = error instanceof Error ? error.message : String(error)
+    if (/401|auth|unauthorized|认证失败|密钥/i.test(message)) {
+      return '密钥不对或没填，请去设置页检查密钥'
+    }
+    if (/timeout|超时/i.test(message)) {
+      return '请求超时，请重试'
+    }
+    return `提取失败：${message}`
+  }
+
   const handleComplete = async () => {
     if (!courseId || !chapterId || completing || recorded) return
     setCompleting(true)
@@ -94,6 +141,71 @@ export default function ChapterPage() {
     } finally {
       setCompleting(false)
     }
+  }
+
+  const handleExtract = async () => {
+    if (extracting) return
+    setExtractMessage(null)
+    const text = points
+      .map((point) => `${point.title}\n${blocksToText(point.blocks)}`)
+      .join('\n')
+      .slice(0, 4000)
+    if (!text.trim()) {
+      setExtractMessage('本章没有可提取的文字')
+      return
+    }
+    const settings = loadAISettings()
+    if (settings.transport === 'direct' && !hasSessionKey()) {
+      setExtractMessage('请先去设置页输入密钥（只保存在本次会话）')
+      return
+    }
+    setExtracting(true)
+    try {
+      const result = await extractWords(text)
+      const seen = new Set<string>()
+      const unique = result.words.filter((item) => {
+        const key = item.word.trim().toLowerCase()
+        if (!key || seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      setCandidates(unique)
+      setSelectedWords(unique.map((item) => item.word))
+      if (unique.length === 0) setExtractMessage('本章没有找到值得学的生词')
+    } catch (err) {
+      setExtractMessage(describeExtractionError(err))
+    } finally {
+      setExtracting(false)
+    }
+  }
+
+  const handleAddSelected = async () => {
+    if (selectedWords.length === 0) return
+    const existing = await listAllWords()
+    const existingKeys = new Set(existing.map((w) => w.word.trim().toLowerCase()))
+    const toAdd = candidates.filter((item) => selectedWords.includes(item.word))
+    let added = 0
+    let skipped = 0
+    for (const item of toAdd) {
+      if (existingKeys.has(item.word.trim().toLowerCase())) {
+        skipped += 1
+        continue
+      }
+      await addWord({
+        word: item.word,
+        meaning: item.meaning,
+        partOfSpeech: item.partOfSpeech,
+        example: item.example,
+        exampleMeaning: item.exampleMeaning,
+      })
+      existingKeys.add(item.word.trim().toLowerCase())
+      added += 1
+    }
+    setCandidates([])
+    setSelectedWords([])
+    setExtractMessage(
+      skipped > 0 ? `已加入 ${added} 个单词，${skipped} 个已在单词本里` : `已加入 ${added} 个单词`,
+    )
   }
 
   if (loading) return <p className="py-10 text-center text-[13px] text-ink-muted">加载中…</p>
@@ -141,6 +253,55 @@ export default function ChapterPage() {
         {exercises.map((exercise) => (
           <QuizCard key={exercise.exerciseId} exercise={exercise} />
         ))}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => void handleExtract()}
+          disabled={extracting || points.length === 0}
+          className="w-fit rounded-pill border border-line px-5 py-2 text-[12px] font-semibold text-ink hover:bg-surface-alt disabled:opacity-60"
+        >
+          {extracting ? '提取中…' : '提取本章单词'}
+        </button>
+        {extractMessage && <p className="text-[12px] text-ink-soft">{extractMessage}</p>}
+        {candidates.length > 0 && (
+          <>
+            {candidates.map((item) => (
+              <label className="flex items-start gap-3 rounded-card border border-line bg-surface px-4 py-3">
+                <input
+                  type="checkbox"
+                  checked={selectedWords.includes(item.word)}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setSelectedWords((previous) => [...previous, item.word])
+                    } else {
+                      setSelectedWords((previous) => previous.filter((w) => w !== item.word))
+                    }
+                  }}
+                  className="mt-1"
+                />
+                <span className="flex-1">
+                  <span className="text-[13px] font-semibold text-ink">
+                    {item.word}
+                    {item.partOfSpeech ? ` · ${item.partOfSpeech}` : ''}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] text-ink-soft">{item.meaning}</span>
+                  {item.example && <span className="mt-0.5 block text-[12px] text-ink-muted">{item.example}</span>}
+                  {item.exampleMeaning && <span className="block text-[12px] text-ink-muted">{item.exampleMeaning}</span>}
+                </span>
+              </label>
+            ))}
+            <button
+              type="button"
+              onClick={() => void handleAddSelected()}
+              disabled={selectedWords.length === 0}
+              className="w-fit rounded-pill bg-accent px-5 py-2 text-[12px] font-semibold text-white disabled:opacity-60"
+            >
+              {`加入单词本（${selectedWords.length} 个）`}
+            </button>
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
