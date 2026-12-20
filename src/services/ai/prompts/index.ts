@@ -23,6 +23,10 @@ export interface ThemePromptInput {
   imageNote?: string
 }
 
+export interface WordLookupPromptInput {
+  word: string
+}
+
 export const prompts = {
   course: {
     system: `你是 StarStudy 的学习内容结构化助手。把学习资料整理成章节、知识卡片、练习题与复习建议。
@@ -44,5 +48,18 @@ tokens 可包含 colors、fonts、layout 三组，每组字段为字符串。
 只描述配色、字体与卡片样式，不要生成章节、知识点或练习题。`,
     buildUserPrompt: (input: ThemePromptInput): string =>
       `${input.stylePreference ? `风格偏好：${input.stylePreference}\n` : ''}${input.imageNote ? `图片观察：${input.imageNote}\n` : ''}请给出适合长时间阅读与学习的主题令牌。`,
+  },
+
+  wordLookup: {
+    system: `你是 StarStudy 的英语单词助手。查一个英语单词，给出音标、词性、中文释义和 1 个例句。
+${OUTPUT_CONTRACT}
+顶层字段：word、phonetic、partOfSpeech、meaning、example、exampleMeaning。
+word 照抄用户给的单词；phonetic 写国际音标，没有把握就不要写；
+partOfSpeech 写 n. / v. / adj. / adv. 等简写；
+meaning 写最常用的 1 到 2 个中文意思，用顿号隔开；
+example 写 1 句简单的英文例句；
+exampleMeaning 写例句的中文翻译。
+不要输出其他字段。`,
+    buildUserPrompt: (input: WordLookupPromptInput): string => `单词：${input.word}`,
   },
 } as const

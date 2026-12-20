@@ -4,7 +4,7 @@
  * 职责：
  * - 管理 Provider 注册表与默认 Provider
  * - 对模型输出做 Schema 校验，失败时按错误类型重试
- * - 提供两个互相独立的业务方法：学习内容生成 / 个性化主题生成
+ * - 提供三个互相独立的业务方法：学习内容生成 / 个性化主题生成 / 单词查询
  * - 提供测试连接，供未来设置页使用
  *
  * 当前项目没有任何地方实例化或调用本类，因此不会产生请求或费用。
@@ -16,8 +16,8 @@ import {
   type AIRequest,
   type RequestOptions,
 } from './AIProvider'
-import { prompts, type CoursePromptInput, type ThemePromptInput } from './prompts'
-import { schemaValidators, type CourseSchema, type ThemeSchema, type Validator } from './schemas'
+import { prompts, type CoursePromptInput, type ThemePromptInput, type WordLookupPromptInput } from './prompts'
+import { schemaValidators, type CourseSchema, type ThemeSchema, type Validator, type WordLookupSchema } from './schemas'
 
 export interface AIServiceOptions {
   /** 默认 Provider 标识 */
@@ -123,6 +123,24 @@ export class AIService {
         prompt: prompts.theme.buildUserPrompt(input),
       },
       schemaValidators.theme,
+      providerId,
+    )
+  }
+
+  /**
+   * 单词查询：只产出 WordLookupSchema，不读取任何课程或主题字段。
+   * 与 generateCourseContent 使用不同 prompt / schema，互不干扰。
+   */
+  async lookupWord(
+    input: WordLookupPromptInput,
+    providerId?: AIProviderId | string,
+  ): Promise<WordLookupSchema> {
+    return this.runStructured(
+      {
+        system: prompts.wordLookup.system,
+        prompt: prompts.wordLookup.buildUserPrompt(input),
+      },
+      schemaValidators.wordLookup,
       providerId,
     )
   }

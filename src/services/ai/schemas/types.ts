@@ -77,9 +77,20 @@ export interface ThemeSchema {
   rationale?: string
 }
 
+/** 单词查询草案：AI 对 1 个英语单词的输出 */
+export interface WordLookupSchema {
+  word: string
+  phonetic?: string
+  partOfSpeech?: string
+  meaning: string
+  example: string
+  exampleMeaning?: string
+}
+
 /** Schema 名称到类型的映射，供校验器与 AIService 复用 */
 export interface SchemaMap {
   course: CourseSchema
   theme: ThemeSchema
   studyPlan: StudyPlanSchema
+  wordLookup: WordLookupSchema
 }

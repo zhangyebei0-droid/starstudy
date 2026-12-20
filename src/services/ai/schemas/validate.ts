@@ -13,6 +13,7 @@ import type {
   QuizSchema,
   StudyPlanSchema,
   ThemeSchema,
+  WordLookupSchema,
 } from './types'
 
 export interface ValidationResult<T> {
@@ -261,4 +262,17 @@ export const validateThemeSchema: Validator<ThemeSchema> = (input) => {
   optionalString(input, 'presetId', errors)
   optionalString(input, 'rationale', errors)
   return errors.length ? fail(errors) : { ok: true, errors: [], value: input as unknown as ThemeSchema }
+}
+
+/** 单词查询只校验查词字段，不接受课程或主题字段 */
+export const validateWordLookupSchema: Validator<WordLookupSchema> = (input) => {
+  const errors: string[] = []
+  if (!isRecord(input)) return fail(errors.concat('单词查询结果必须是对象'))
+  requiredString(input, 'word', 'wordLookup', errors)
+  optionalString(input, 'phonetic', errors)
+  optionalString(input, 'partOfSpeech', errors)
+  requiredString(input, 'meaning', 'wordLookup', errors)
+  requiredString(input, 'example', 'wordLookup', errors)
+  optionalString(input, 'exampleMeaning', errors)
+  return errors.length ? fail(errors) : { ok: true, errors: [], value: input as unknown as WordLookupSchema }
 }
