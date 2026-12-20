@@ -55,6 +55,9 @@ export const routes = {
   /** 专注模式页 */
   focus: '/focus',
 
+  /** 学习统计页 */
+  stats: '/stats',
+
   /** 全局设置 */
   settings: '/settings',
 } as const
