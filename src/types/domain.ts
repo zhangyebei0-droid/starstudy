@@ -1,5 +1,5 @@
 /**
- * StarStudy 领域数据模型（已接入 IndexedDB，版本 5，共 10 个 store）
+ * StarStudy 领域数据模型（已接入 IndexedDB，版本 6，共 11 个 store）
  *
  * 设计原则：
  * 1. courseId 是所有课程数据的唯一主键 / 外键，课程之间完全隔离。
@@ -179,6 +179,24 @@ export interface MistakeRecord {
   resolved: boolean
   resolvedAt?: string
   createdAt: string
+}
+
+/** 单词本记录：手动添加的英语单词，复习规则与错题共用 SM-2 */
+export interface WordRecord {
+  wordId: string
+  word: string
+  meaning: string
+  example?: string
+  partOfSpeech?: string
+  addedAt: string
+  mastered: boolean
+  masteredAt?: string
+  lastReviewedAt?: string
+  reviewCount: number
+  easiness: number
+  intervalDays: number
+  repetitions: number
+  nextReviewAt: string
 }
 
 /** 每章进度一行，按章记录完成状态 */
