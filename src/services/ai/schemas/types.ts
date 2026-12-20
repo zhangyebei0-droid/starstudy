@@ -87,10 +87,16 @@ export interface WordLookupSchema {
   exampleMeaning?: string
 }
 
+/** 从一段课文里提取的生词：就是 WordLookupSchema 的数组 */
+export interface WordExtractionSchema {
+  words: WordLookupSchema[]
+}
+
 /** Schema 名称到类型的映射，供校验器与 AIService 复用 */
 export interface SchemaMap {
   course: CourseSchema
   theme: ThemeSchema
   studyPlan: StudyPlanSchema
   wordLookup: WordLookupSchema
+  wordExtraction: WordExtractionSchema
 }

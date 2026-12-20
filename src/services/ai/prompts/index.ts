@@ -27,6 +27,10 @@ export interface WordLookupPromptInput {
   word: string
 }
 
+export interface WordExtractionPromptInput {
+  text: string
+}
+
 export const prompts = {
   course: {
     system: `你是 StarStudy 的学习内容结构化助手。把学习资料整理成章节、知识卡片、练习题与复习建议。
@@ -61,5 +65,15 @@ example 写 1 句简单的英文例句；
 exampleMeaning 写例句的中文翻译。
 不要输出其他字段。`,
     buildUserPrompt: (input: WordLookupPromptInput): string => `单词：${input.word}`,
+  },
+
+  wordExtraction: {
+    system: `你是 StarStudy 的英语单词助手。从下面这段课文里挑出值得学的英语单词，最多 10 个。
+${OUTPUT_CONTRACT}
+顶层字段：words，里面每一项的字段和查词一样：word、phonetic、partOfSpeech、meaning、example、exampleMeaning。
+只挑课文里真正出现过的英语单词，不要自己编；已经很简单的词（the、is、and、study 这种）不要挑；
+每个词给最常用的 1 到 2 个中文意思，用顿号隔开；example 写 1 句简单的英文例句；
+exampleMeaning 写例句的中文翻译。不要输出其他字段。`,
+    buildUserPrompt: (input: WordExtractionPromptInput): string => `课文：\n${input.text}`,
   },
 } as const

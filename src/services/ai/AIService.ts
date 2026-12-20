@@ -4,7 +4,7 @@
  * 职责：
  * - 管理 Provider 注册表与默认 Provider
  * - 对模型输出做 Schema 校验，失败时按错误类型重试
- * - 提供三个互相独立的业务方法：学习内容生成 / 个性化主题生成 / 单词查询
+ * - 提供四个互相独立的业务方法：学习内容生成 / 个性化主题生成 / 单词查询 / 课文提取单词
  * - 提供测试连接，供未来设置页使用
  *
  * 当前项目没有任何地方实例化或调用本类，因此不会产生请求或费用。
@@ -16,8 +16,8 @@ import {
   type AIRequest,
   type RequestOptions,
 } from './AIProvider'
-import { prompts, type CoursePromptInput, type ThemePromptInput, type WordLookupPromptInput } from './prompts'
-import { schemaValidators, type CourseSchema, type ThemeSchema, type Validator, type WordLookupSchema } from './schemas'
+import { prompts, type CoursePromptInput, type ThemePromptInput, type WordExtractionPromptInput, type WordLookupPromptInput } from './prompts'
+import { schemaValidators, type CourseSchema, type ThemeSchema, type Validator, type WordExtractionSchema, type WordLookupSchema } from './schemas'
 
 export interface AIServiceOptions {
   /** 默认 Provider 标识 */
@@ -141,6 +141,25 @@ export class AIService {
         prompt: prompts.wordLookup.buildUserPrompt(input),
       },
       schemaValidators.wordLookup,
+      providerId,
+    )
+  }
+
+  /**
+   * 从一段课文里提取生词。
+   * 与 lookupWord 使用同一条 runStructured 链路，
+   * 只是 prompt / schema 不同，互不干扰。
+   */
+  async extractWords(
+    input: WordExtractionPromptInput,
+    providerId?: AIProviderId | string,
+  ): Promise<WordExtractionSchema> {
+    return this.runStructured(
+      {
+        system: prompts.wordExtraction.system,
+        prompt: prompts.wordExtraction.buildUserPrompt(input),
+      },
+      schemaValidators.wordExtraction,
       providerId,
     )
   }

@@ -13,6 +13,7 @@ import type {
   QuizSchema,
   StudyPlanSchema,
   ThemeSchema,
+  WordExtractionSchema,
   WordLookupSchema,
 } from './types'
 
@@ -275,4 +276,27 @@ export const validateWordLookupSchema: Validator<WordLookupSchema> = (input) => 
   requiredString(input, 'example', 'wordLookup', errors)
   optionalString(input, 'exampleMeaning', errors)
   return errors.length ? fail(errors) : { ok: true, errors: [], value: input as unknown as WordLookupSchema }
+}
+
+/** 课文提取只校验 words 数组：1 到 10 个，每一项按查词的规则校验 */
+export const validateWordExtractionSchema: Validator<WordExtractionSchema> = (input) => {
+  const errors: string[] = []
+  if (!isRecord(input)) return fail(errors.concat('提取结果必须是对象'))
+  const words = input.words
+  if (!Array.isArray(words)) return fail(errors.concat('wordExtraction.words 必须是数组'))
+  if (words.length === 0) return fail(errors.concat('wordExtraction.words 至少要有 1 个词'))
+  if (words.length > 10) return fail(errors.concat('wordExtraction.words 最多 10 个词'))
+  words.forEach((item, index) => {
+    if (!isRecord(item)) {
+      errors.push(`wordExtraction.words[${index}] 必须是对象`)
+      return
+    }
+    requiredString(item, 'word', `wordExtraction.words[${index}]`, errors)
+    optionalString(item, 'phonetic', errors)
+    optionalString(item, 'partOfSpeech', errors)
+    requiredString(item, 'meaning', `wordExtraction.words[${index}]`, errors)
+    requiredString(item, 'example', `wordExtraction.words[${index}]`, errors)
+    optionalString(item, 'exampleMeaning', errors)
+  })
+  return errors.length ? fail(errors) : { ok: true, errors: [], value: input as unknown as WordExtractionSchema }
 }
