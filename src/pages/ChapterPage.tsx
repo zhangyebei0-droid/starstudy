@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { KnowledgeCard } from '../components/learning/KnowledgeCard'
 import { QuizCard } from '../components/learning/QuizCard'
 import { getChapter, listChaptersByCourse } from '../data/localDb/chapters'
-import { getChapterProgress, markChapterComplete, touchChapterProgress } from '../data/localDb/chapterProgress'
+import { listAllChapterProgress, markChapterComplete, touchChapterProgress } from '../data/localDb/chapterProgress'
 import { getCourse, updateCourse } from '../data/localDb/courses'
 import { listExercisesByChapter } from '../data/localDb/exercises'
 import { listPointsByChapter } from '../data/localDb/knowledgePoints'
@@ -23,6 +23,7 @@ export default function ChapterPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [recorded, setRecorded] = useState(false)
+  const [completing, setCompleting] = useState(false)
   const [coursePreset, setCoursePreset] = useState<ThemePreset>(themePresets.editorial)
 
   useEffect(() => {
@@ -68,29 +69,30 @@ export default function ChapterPage() {
   }, [courseId, chapterId])
 
   const handleComplete = async () => {
-    if (!courseId || !chapterId) return
+    if (!courseId || !chapterId || completing || recorded) return
+    setCompleting(true)
     try {
-      const before = await getChapterProgress(courseId, chapterId)
-      const wasCompleted = before?.completed === true
-      const row = await markChapterComplete(courseId, chapterId)
-      // 只有第一次完成这章，才动课程进度
-      if (!wasCompleted) {
-        const course = await getCourse(courseId)
-        if (course) {
-          const chapters = await listChaptersByCourse(courseId)
-          const totalChapters = chapters.length
-          const nextCompleted = Math.min(course.progress.completedChapters + 1, totalChapters)
-          const percent = totalChapters === 0 ? 0 : Math.round((nextCompleted / totalChapters) * 100)
-          await updateCourse(courseId, {
-            progress: { ...course.progress, completedChapters: nextCompleted, totalChapters, percent },
-          })
-        }
+      await markChapterComplete(courseId, chapterId)
+      // 以章节进度表为准重算：数一数本课程真正完成的有几章，再写回课程进度。
+      // 就算两次请求都跑进去了，结果也只会是正确的那个数，不会多加。
+      const chapters = await listChaptersByCourse(courseId)
+      const allProgress = await listAllChapterProgress()
+      const totalChapters = chapters.length
+      const nextCompleted = allProgress.filter(
+        (p) => p.courseId === courseId && p.completed,
+      ).length
+      const course = await getCourse(courseId)
+      if (course) {
+        const percent = totalChapters === 0 ? 0 : Math.round((nextCompleted / totalChapters) * 100)
+        await updateCourse(courseId, {
+          progress: { ...course.progress, completedChapters: nextCompleted, totalChapters, percent },
+        })
       }
       setRecorded(true)
-      // row.completedCount 是这章被标记完成的总次数，页面上不显示，只显示“已记录”
-      void row
     } catch (err) {
       setError(err instanceof Error ? err.message : '记录学习进度失败')
+    } finally {
+      setCompleting(false)
     }
   }
 
@@ -145,9 +147,10 @@ export default function ChapterPage() {
         <button
           type="button"
           onClick={handleComplete}
-          className="rounded-pill bg-accent px-5 py-2 text-[12px] font-semibold text-white"
+          disabled={completing || recorded}
+          className="rounded-pill bg-accent px-5 py-2 text-[12px] font-semibold text-white disabled:opacity-60"
         >
-          我学完了本章
+          {completing ? '记录中…' : '我学完了本章'}
         </button>
         {recorded && <span className="text-[12px] text-accent">已记录，首页进度已更新</span>}
       </div>
