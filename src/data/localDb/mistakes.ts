@@ -1,22 +1,7 @@
 import { openDb, requestToPromise } from './db'
 import type { MistakeRecord } from '../../types/domain'
 import { MISTAKES_STORE } from './db'
-
-const MIN_EASINESS = 1.3
-const MAX_EASINESS = 2.5
-const RESOLVE_REPETITIONS = 3
-
-/** SM-2 下一次间隔：第 1 次答对 1 天，第 2 次答对 6 天，之后按上次间隔 × 难度系数算 */
-function nextIntervalDays(repetitions: number, prevIntervalDays: number, easiness: number): number {
-  if (repetitions === 1) return 1
-  if (repetitions === 2) return 6
-  return Math.max(1, Math.round(prevIntervalDays * easiness))
-}
-
-/** 现在加 N 天，返回 ISO 时间字符串 */
-function addDays(now: Date, days: number): string {
-  return new Date(now.getTime() + days * 24 * 3600 * 1000).toISOString()
-}
+import { MAX_EASINESS, MIN_EASINESS, RESOLVE_REPETITIONS, addDays, nextIntervalDays } from '../../services/review/sm2'
 
 function now(): string {
   return new Date().toISOString()
