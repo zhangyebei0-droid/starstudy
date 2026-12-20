@@ -16,7 +16,7 @@ function dayKey(iso: string): string {
 }
 
 /** 判断一条 ISO 时间是不是今天（本地时间） */
-function isToday(iso: string): boolean {
+export function isToday(iso: string): boolean {
   return dayKey(iso) === dayKey(new Date().toISOString())
 }
 
