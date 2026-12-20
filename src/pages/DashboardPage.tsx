@@ -6,6 +6,7 @@ import { PomodoroCard } from '../components/dashboard/PomodoroCard'
 import { ReviewDueCard } from '../components/dashboard/ReviewDueCard'
 import { StreakCard } from '../components/dashboard/StreakCard'
 import { WeeklyStats } from '../components/dashboard/WeeklyStats'
+import { WordReviewCard } from '../components/dashboard/WordReviewCard'
 import { useThemeContext } from './themeContext'
 
 /** 个人学习主页：原首页组装逻辑原样搬迁，视觉与模块顺序不变 */
@@ -18,6 +19,7 @@ export default function DashboardPage() {
         <HeroSpotlight themeName={theme.name} />
         <DailyGoals />
         <ReviewDueCard />
+        <WordReviewCard />
         <StreakCard />
         <CourseProgress />
         <PomodoroCard />

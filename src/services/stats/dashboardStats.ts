@@ -5,6 +5,7 @@ import { listAllMistakes } from '../../data/localDb/mistakes'
 import { listAllChapterProgress } from '../../data/localDb/chapterProgress'
 import { listAllPointProgress } from '../../data/localDb/pointProgress'
 import { listAllStudySessions } from '../../data/localDb/studySessions'
+import { listAllWords } from '../../data/localDb/words'
 
 /** 把 ISO 时间转成本地日期，格式 YYYY-MM-DD */
 function dayKey(iso: string): string {
@@ -42,6 +43,10 @@ export interface DashboardStats {
   todayMastered: number
   todayFocusMinutes: number
   focusSessionsToday: number
+  dueWords: number
+  totalWords: number
+  masteredWords: number
+  todayReviewedWords: number
   dueReviewCount: number
   totalMistakes: number
   resolvedMistakes: number
@@ -57,13 +62,14 @@ export interface DashboardStats {
 
 /** 汇总首页所需的全部真实学习数据；没有数据的地方一律为 0 */
 export async function loadDashboardStats(): Promise<DashboardStats> {
-  const [courses, attempts, mistakes, chapters, points, sessions] = await Promise.all([
+  const [courses, attempts, mistakes, chapters, points, sessions, words] = await Promise.all([
     listCourses(),
     listAllAttempts(),
     listAllMistakes(),
     listAllChapterProgress(),
     listAllPointProgress(),
     listAllStudySessions(),
+    listAllWords(),
   ])
 
   // 今日数据
@@ -81,6 +87,13 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
   // 错题数据
   const now = new Date()
   const nowIso = now.toISOString()
+
+  // 单词数据
+  const dueWords = words.filter((w) => !w.mastered && w.nextReviewAt <= nowIso).length
+  const totalWords = words.length
+  const masteredWords = words.filter((w) => w.mastered).length
+  const todayReviewedWords = words.filter((w) => w.lastReviewedAt && isToday(w.lastReviewedAt)).length
+
   const dueReviewCount = mistakes.filter(
     (m) => !m.resolved && m.nextReviewAt && m.nextReviewAt <= nowIso,
   ).length
@@ -143,6 +156,7 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     { id: 'g2', title: '今日完成章节', detail: '章节进度 · 今日', done: todayChapters, target: 1, unit: '章' },
     { id: 'g3', title: '今日掌握知识点', detail: '知识点 · 今日', done: todayMastered, target: 3, unit: '个' },
     { id: 'g4', title: '今日专注', detail: '专注会话 · 今日', done: todayFocusMinutes, target: 60, unit: '分钟' },
+    { id: 'g5', title: '今日复习单词', detail: '单词本 · 今日', done: todayReviewedWords, target: 10, unit: '个' },
   ]
 
   // 成就
@@ -166,6 +180,10 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     todayMastered,
     todayFocusMinutes,
     focusSessionsToday,
+    dueWords,
+    totalWords,
+    masteredWords,
+    todayReviewedWords,
     dueReviewCount,
     totalMistakes,
     resolvedMistakes,
