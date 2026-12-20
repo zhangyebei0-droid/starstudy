@@ -187,6 +187,7 @@ export interface WordRecord {
   word: string
   meaning: string
   example?: string
+  exampleMeaning?: string
   partOfSpeech?: string
   addedAt: string
   mastered: boolean

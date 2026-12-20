@@ -7,6 +7,7 @@ export async function addWord(input: {
   word: string
   meaning: string
   example?: string
+  exampleMeaning?: string
   partOfSpeech?: string
 }): Promise<string> {
   const now = new Date().toISOString()
@@ -15,6 +16,7 @@ export async function addWord(input: {
     word: input.word.trim(),
     meaning: input.meaning.trim(),
     example: input.example?.trim() || undefined,
+    exampleMeaning: input.exampleMeaning?.trim() || undefined,
     partOfSpeech: input.partOfSpeech?.trim() || undefined,
     addedAt: now,
     mastered: false,
