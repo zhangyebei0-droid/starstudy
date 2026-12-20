@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createCourse } from '../data/localDb/courses'
+import { AIError } from '../services/ai/AIProvider'
 import { hasSessionKey } from '../services/ai/credentials'
 import { loadAISettings } from '../services/ai/settings'
 import { parseTextFile, type ParsedMaterial } from '../services/import/parseTextFile'
@@ -26,10 +27,18 @@ const primaryButtonClass =
 const ghostButtonClass =
   'rounded-pill border border-line px-5 py-2 text-[12px] font-medium text-ink-soft hover:bg-surface-alt disabled:opacity-60'
 
-/** 把底层错误转成给用户看的中文提示，只取 message，不显示堆栈 */
+/** 把底层错误转成给用户看的中文提示，只取 message，不显示堆栈。
+ * 注意：密钥不对时 Provider 抛的 AIError 的 code 是 'auth'，
+ * 但 message 是“认证失败：请检查密钥配置”，里面没有 401 / auth / unauthorized 这几个字，
+ * 所以只按 message 判断会永远匹配不上。
+ * 先按 code 判断（精确）；message 正则留着当兜底，
+ * 和单词本 describeLookupError 落地的做法一致。 */
 function describeGenerationError(error: unknown): string {
+  if (error instanceof AIError && error.code === 'auth') {
+    return '密钥不对或没填，请去设置页检查密钥'
+  }
   const message = error instanceof Error ? error.message : String(error)
-  if (/401|auth|unauthorized/i.test(message)) {
+  if (/401|auth|unauthorized|认证失败|密钥/i.test(message)) {
     return '密钥不对或没填，请去设置页检查密钥'
   }
   if (/timeout|超时/i.test(message)) {
