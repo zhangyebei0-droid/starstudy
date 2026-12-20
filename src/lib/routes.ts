@@ -49,6 +49,9 @@ export const routes = {
   /** 课程独立主题与课程设置 */
   courseSettings: (courseId: string) => `${COURSES_PATH}/${courseId}/settings`,
 
+  /** 单词本 */
+  words: '/words',
+
   /** 全局设置 */
   settings: '/settings',
 } as const

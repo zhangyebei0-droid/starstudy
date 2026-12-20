@@ -17,6 +17,7 @@ const iconMap: Record<string, LucideIcon> = {
 const navTargets: Record<string, string> = {
   home: routes.dashboard,
   courses: routes.courses,
+  words: routes.words,
   settings: routes.settings,
 }
 
