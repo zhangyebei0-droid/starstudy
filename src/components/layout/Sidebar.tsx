@@ -19,6 +19,7 @@ const navTargets: Record<string, string> = {
   home: routes.dashboard,
   courses: routes.courses,
   words: routes.words,
+  focus: routes.focus,
   settings: routes.settings,
 }
 

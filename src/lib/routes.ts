@@ -52,6 +52,9 @@ export const routes = {
   /** 单词本 */
   words: '/words',
 
+  /** 专注模式页 */
+  focus: '/focus',
+
   /** 全局设置 */
   settings: '/settings',
 } as const

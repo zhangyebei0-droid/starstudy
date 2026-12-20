@@ -15,6 +15,7 @@ import CoursesPage from './pages/CoursesPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
 import WordBookPage from './pages/WordBookPage'
+import FocusPage from './pages/FocusPage'
 import type { ThemeOutletContext } from './pages/themeContext'
 
 /** 全局布局：侧边栏 / 移动端导航 / 顶栏 / 主题切换，页面内容由 Outlet 注入 */
@@ -55,6 +56,7 @@ export default function App() {
         <Route path={routes.chapterDetail} element={<ChapterPage />} />
         <Route path={routes.reviewDetail} element={<ReviewPage />} />
         <Route path={routes.words} element={<WordBookPage />} />
+        <Route path={routes.focus} element={<FocusPage />} />
         <Route path={routes.settings} element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
